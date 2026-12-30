@@ -3,7 +3,7 @@
 
 import '../assets/Inter-Regular.ttf';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { VersionFace } from './VersionSheet.jsx';
 import { describeSource, isOverdriveCdn, preferredRelease, sourceSections } from './sources.js';
 import { useT } from '../i18n/index.js';
@@ -13,8 +13,10 @@ import { Icon } from '../ui/Icon.jsx';
 import { PlatformBadge } from '../ui/PlatformBadge.jsx';
 import { SideSheet } from '../ui/SideSheet.jsx';
 import { colors } from '../ui/colors.js';
-import { Text, View, useIsFocused } from '@ps5-react/core';
+import { createNameLookup, inspectSource } from './source-filename.js';
+import { Http, Text, View, useIsFocused } from '@ps5-react/core';
 
+  const filenames = createNameLookup(Http);
   var SECTION = {
     direct: { title: "sources.section.direct", icon: "download" },
     page: { title: "sources.section.page", icon: "download", note: "sources.section.pageNote" },
@@ -31,9 +33,23 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
       /* @__PURE__ */ (0, jsx)(Text, { style: { width: 423, fontFamily: "Inter-Regular", fontSize: 20, color: tint, numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 28 }, children: status.text })
     ] });
   }
-  function RowFace({ bb, icon, name, detail: detail2, size, recommended, current, cdn, status, platform }) {
+  function RowFace({ info, checked, bb, icon, name, detail: detail2, size, recommended, current, cdn, status, platform }) {
     const t2 = useT();
     const focused = useIsFocused();
+    const [found, setFound] = useState(null);
+    const page = info.page;
+    const known = info.lookup ? checked : info.named;
+    const filename = known || (found?.page === page && found.name) || info.named;
+    useEffect(() => {
+      if (!focused || !page || !info.lookup || checked === undefined || checked) return;
+      let active = true;
+      const timer = setTimeout(() => {
+        filenames.page(info).then(name => {
+          if (active && name) setFound({page, name});
+        }).catch(() => {});
+      }, 350);
+      return () => { active = false; clearTimeout(timer); };
+    }, [focused, page, checked, info.lookup]);
     const ink2 = focused ? colors.fg : colors.muted;
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
       cdn ? /* @__PURE__ */ (0, jsx)(CdnAura, { radius: 8, width: 492 }) : null,
@@ -48,6 +64,11 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
           recommended ? /* @__PURE__ */ (0, jsx)(View, { style: { borderRadius: 3, backgroundColor: "#f2f2f3", paddingHorizontal: 9, paddingVertical: 2 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, fontWeight: 600, color: "#000000", lineHeight: 24 }, children: t2("sources.recommended") }) }) : null
         ] }),
         /* @__PURE__ */ (0, jsx)(Text, { style: [{ width: 450, fontFamily: "Inter-Regular", fontSize: 21, numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 30 }, { color: ink2 }], children: detail2 || t2("sources.noDetails") }),
+        filename && filename !== detail2 ? (0, jsx)(Text, {
+          style: { width: 450, fontFamily: "Inter-Regular", fontSize: 19, lineHeight: 26,
+            color: focused ? "#c3e6ff" : "#a1b4c8", numberOfLines: focused ? 4 : 1, ellipsizeMode: "tail" },
+          children: filename
+        }) : null,
         status ? /* @__PURE__ */ (0, jsx)(StatusLine, { status }) : null
       ] }),
       /* @__PURE__ */ (0, jsx)(Text, { style: [{ width: 108, fontFamily: "Inter-Regular", fontSize: 21, textAlign: "end", lineHeight: 30 }, { color: ink2 }], children: size ?? "" }),
@@ -55,6 +76,17 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
     ] });
   }
   function Section2({ group, items, selected, recommended, revealed, onPick }) {
+    const infos = items.map(item => inspectSource(item.release));
+    const hashes = infos.filter(info => info.lookup && info.hash).map(info => info.hash).join(",");
+    const [results, setResults] = useState(null);
+    useEffect(() => {
+      if (!hashes) return;
+      let active = true;
+      filenames.names(hashes.split(",")).then(map => {
+        if (active) setResults({hashes, map});
+      }).catch(() => { if (active) setResults({hashes, map: new Map()}); });
+      return () => { active = false; };
+    }, [hashes]);
     const t2 = useT();
     const { title, icon, note } = SECTION[group];
     return /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 6 }, children: [
@@ -73,6 +105,8 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
             size,
             status,
             platform,
+            info: infos[row],
+            checked: !infos[row].hash ? "" : results?.hashes === hashes ? results.map.get(infos[row].hash) || "" : undefined,
             bb: release.source === "blackbox-extra",
             cdn: isOverdriveCdn(release.provider),
             recommended: index === recommended && group !== "browser",

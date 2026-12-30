@@ -3,6 +3,8 @@ name: build
 # Manual fork builds upload artifacts without publishing a release.
 on:
   workflow_dispatch:
+  push:
+    branches: ["feat/dual-debrid-*"]
 
 permissions:
   contents: read

@@ -25,6 +25,7 @@ import { colors } from '../ui/colors.js';
   var FONT = { fontFamily: 'Inter-Regular' };
   // Rows drawn at once: the newest ones, for an account with hundreds of them.
   var SHOWN = 100;
+  const groups = {all:"All", web:"Web", torrent:"Torrents", usenet:"Usenet"};
 
   function Row({ focusKey, icon, title, detail, onPress }) {
     return <View focusKey={focusKey} onPress={onPress} style={(state) => [{ position: 'relative', flexDirection: 'row', alignItems: 'center', gap: 18, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 16 }, state.focused ? { backgroundColor: colors.surface2 } : null]}>
@@ -52,6 +53,8 @@ import { colors } from '../ui/colors.js';
     const [busy, setBusy] = useState(true);
     const [error, setError] = useState('');
     const pending = useRef(null);
+    const [page,setPage] = useState({kind:"all",offset:0,more:false,warning:""});
+    const [fileOffset,setFileOffset] = useState(0);
 
     // One question to TorBox at a time; closing the sheet, or going back, drops the one in flight.
     const ask = async (question, answer) => {
@@ -72,7 +75,8 @@ import { colors } from '../ui/colors.js';
         if (pending.current === cancel) setBusy(false);
       }
     };
-    const load = () => ask((client, signal) => client.cloud({ signal }), (found) => {
+    const load = (kind = page.kind, offset = page.offset) => ask((client, signal) => client.dashboard({ signal,kind,offset }), ({items:found,more,warning}) => {
+      setPage({kind,offset,more,warning});
       setItems(found);
       focusLater(found.length ? `torbox:item:${found[0].kind}:${found[0].id}` : 'torbox:close');
     });
@@ -98,6 +102,7 @@ import { colors } from '../ui/colors.js';
     const open = (item) => ask((client, signal) => client.cloudFiles(item, { signal }), (all) => {
       const files = shownFiles(all);
       if (files.length === 1) return add(item, files[0]);
+      setFileOffset(0);
       setOpened({ item, files });
       focusLater(files.length ? `torbox:file:${files[0].id}` : 'torbox:close');
     });
@@ -119,8 +124,30 @@ import { colors } from '../ui/colors.js';
     const rows = opened ? opened.files : items;
     const free = roots.length ? freeBytes(roots[drive]) : null;
     const ready = !busy && rows;
+    const offset = opened ? fileOffset : page.offset;
+    const more = opened ? rows.length > fileOffset + SHOWN : page.more;
+    const step = direction => {
+      if (!opened) return load(page.kind, offset + direction * 50);
+      const next = offset + direction * SHOWN;
+      setFileOffset(next);
+      focusLater("torbox:file:" + rows[next].id);
+    };
     return <SideSheet title={t('add.cloud')} subtitle={opened ? opened.item.name : t('add.torboxName')} onClose={back}>
       <View style={{ gap: 6, padding: 9, paddingBottom: 48 }}>
+        {!opened && !busy ? <View style={{gap:9}}>
+          <View style={{flexDirection:'row',gap:8}}>
+            {Object.keys(groups).map(kind => <Button2 size="sm" key={kind} label={groups[kind]} variant={page.kind === kind ? 'primary' : 'outline'} focusKey={'torbox:group:'+kind} onPress={() => load(kind,0)} />)}
+          </View>
+          <View style={{flexDirection:'row',gap:16,alignItems:'center'}}>
+            <Button2 label="Refresh" variant="outline" focusKey="torbox:refresh" onPress={() => load(page.kind,0)} />
+            {items ? <Text style={{...FONT,fontSize:20,color:colors.muted}}>{groups[page.kind]} · {items.length} shown · {items.filter(row=>row.available).length} ready</Text> : null}
+          </View>
+          {page.warning ? <Text style={{...FONT,fontSize:20,color:colors.warn}}>{page.warning}</Text> : null}
+        </View> : null}
+        {ready && (offset || more) ? <View style={{flexDirection:'row',gap:12}}>
+          {offset ? <Button2 label="Previous" focusKey="torbox:prev" onPress={() => step(-1)} /> : null}
+          {more ? <Button2 label="Next" focusKey="torbox:next" onPress={() => step(1)} /> : null}
+        </View> : null}
         {ready && rows.length ? <Row focusKey="torbox:drive" icon="hardDrive"
           title={t('download.saveTo', { drive: driveName(roots[drive] ?? '/data') })}
           detail={free === null ? '' : t('download.free', { size: formatBytes(free) })}
@@ -132,17 +159,17 @@ import { colors } from '../ui/colors.js';
           }} /> : null}
         {error ? <View style={{ gap: 18, paddingHorizontal: 18, paddingVertical: 12 }}>
           <Text style={{ ...FONT, fontSize: 21, color: colors.warn, lineHeight: 30 }}>{error}</Text>
-          {!items ? <View style={{ flexDirection: 'row' }}><Button2 label={t('add.phone.retry')} focusKey="torbox:retry" onPress={load} /></View> : null}
+          {!items ? <View style={{ flexDirection: 'row' }}><Button2 label={t('add.phone.retry')} focusKey="torbox:retry" onPress={() => load()} /></View> : null}
         </View> : null}
         {busy ? <View style={{ alignItems: 'center', paddingVertical: 60 }}><Spinner /></View> : null}
-        {ready && !rows.length ? <Text style={{ ...FONT, paddingHorizontal: 18, paddingVertical: 12, fontSize: 21, color: colors.muted, lineHeight: 30 }}>{t('add.cloudEmpty', { service: 'TorBox' })}</Text> : null}
+        {ready && !rows.length && !error && (opened || !page.warning) ? <Text style={{ ...FONT, paddingHorizontal: 18, paddingVertical: 12, fontSize: 21, color: colors.muted, lineHeight: 30 }}>{opened ? 'No files returned for this download.' : 'No TorBox downloads on this page.'}</Text> : null}
         {ready && opened && isSplit(rows) ? <Text style={{ ...FONT, paddingHorizontal: 18, paddingVertical: 12, fontSize: 20, color: colors.muted, lineHeight: 28 }}>{t('add.cloudSplit')}</Text> : null}
-        {ready ? rows.slice(0, SHOWN).map((row) => <Row
+        {ready ? rows.slice(opened ? fileOffset : 0, (opened ? fileOffset : 0) + SHOWN).map((row) => <Row
           key={opened ? row.id : `${row.kind}:${row.id}`}
           focusKey={opened ? `torbox:file:${row.id}` : `torbox:item:${row.kind}:${row.id}`}
           icon={opened ? 'download' : 'package'}
           title={row.name}
-          detail={row.sizeBytes ? formatBytes(row.sizeBytes) : ''}
+          detail={[!opened && groups[row.kind], !opened && row.state, row.sizeBytes && formatBytes(row.sizeBytes)].filter(Boolean).join(' · ')}
           onPress={() => opened ? add(opened.item, row) : void open(row)} />) : null}
         {busy || !rows?.length ? <View style={{ flexDirection: 'row', paddingHorizontal: 18, paddingTop: 12 }}><Button2 label={t('add.close')} variant="outline" focusKey="torbox:close" onPress={back} /></View> : null}
       </View>

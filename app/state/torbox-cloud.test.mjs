@@ -135,3 +135,42 @@ test('a file TorBox no longer gives fails, and never opens a browser page', asyn
   assert.match(job.error, /HTTP 403/);
   assert.equal(job.browserUrl, undefined);
 });
+
+test('six ready dashboard downloads including Web and overlapping IDs',async()=>{
+  const data = ["torrent","webdl","torrent","usenet","webdl","torrent"].map((download_type,i)=>({
+    download_type, id:String([1,1,2,1,2,3][i]), name:"Item "+i, download_state:"completed"
+  }));
+  const {client,calls}=account([["/downloads/mylist",()=>reply(data)]]);
+  const page=await client.dashboard();
+  assert.equal(page.items.length,6);
+  assert.equal(page.items.filter(x=>x.available).length,6);
+  assert.equal(page.items.filter(x=>x.kind==="web").length,2);
+  assert.equal(calls.length,1);
+  assert.ok(!calls[0].url.includes("tb-key"));
+});
+test('web filter requests only webdl with offset and shows expired and pending entries',async()=>{
+  const {client,calls}=account([["/downloads/mylist",()=>reply([
+    {id:1,download_type:"webdl",download_state:"expired",progress:1,size:100},
+    {id:2,download_type:"webdl",download_state:"downloading",progress:0.3}
+  ])]]);
+  const page=await client.dashboard({kind:"web",offset:50});
+  assert.match(calls[0].url,/offset=50&type=webdl/);
+  assert.deepEqual(page.items.map(x=>x.available),[false,false]);
+});
+test('empty combined response checks separate lists and reports partial failures',async()=>{
+  const {client}=account([["/webdl/mylist",()=>reply([{id:"12",...done}])],["/usenet/mylist",()=>reply(null,500)]]);
+  const page=await client.dashboard();
+  assert.equal(page.items[0].id,12);
+  assert.match(page.warning,/usenet/);
+});
+test('dashboard pagination and file zero work without losing a string ID',async()=>{
+  const {client}=account([["/downloads/mylist",()=>reply(Array.from({length:50},(_,id)=>({id,download_type:"webdl",...done})))],
+    ["/webdl/myitem?id=7&files=true",()=>reply({id:7,...done,files:[{id:"0",name:"demo.zip"}]})]]);
+  const page=await client.dashboard();
+  assert.ok(page.more);
+  assert.equal((await client.cloudFiles(page.items[7]))[0].id,0);
+});
+test('failed access or a missing download does not appear as an empty success',async()=>{
+  await assert.rejects(account([["mylist",()=>reply(null,401)]]).client.dashboard(),/rejected/);
+  await assert.rejects(account([["myitem",()=>reply({id:3,download_present:false})]]).client.cloudFiles({kind:"web",id:3}),/unavailable/);
+});

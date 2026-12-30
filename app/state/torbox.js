@@ -288,39 +288,101 @@ import { webURL } from './download-sources.js';
       for (let page = 0; page < PAGES; page++) {
         // Without their files: a season of torrents would not fit in one answer.
         const data = await call(`/v1/api/${CLOUD[kind].path}/mylist?bypass_cache=true&files=false&offset=${page * PAGE}&limit=${PAGE}`, { signal, maxBytes: LIST_BYTES });
-        const found = Array.isArray(data) ? data : [];
+        if (!Array.isArray(data)) throw new Error("Invalid TorBox list response.");
+        const found = data;
         items.push(...found);
         if (found.length < PAGE) break;
       }
       return items;
     }
 
-    async function listed(kind, signal) {
-      return (await rows(kind, signal)).filter((item) => item && Number.isSafeInteger(item.id) && item.download_present !== false && !failed(item) && ready(item))
-        .map((item) => ({ kind, id: item.id, name: String(item.name || item.id), sizeBytes: Number(item.size) || 0, added: Date.parse(item.created_at) || 0 }));
+    const cloudTypes = { web: "webdl", torrent: "torrent", usenet: "usenet" };
+    function numeric(value) {
+      if (typeof value === "string" && /^[0-9]+$/.test(value)) value = Number(value);
+      return Number.isSafeInteger(value) && value >= 0 ? value : null;
     }
 
-    /** What the account holds ready to download, newest first. One kind that does not answer hides only itself. */
-    async function cloud({ signal } = {}) {
-      const answers = await Promise.all(Object.keys(CLOUD).map((kind) => listed(kind, signal).then((items) => ({ items }), (error) => ({ error }))));
-      if (answers.every((answer) => answer.error)) throw answers[0].error;
+    function entry(kind, row) {
+      const id = numeric(row?.id ?? row?.[CLOUD[kind].id] ?? row?.webdownload_id);
+      if (id === null) throw new Error("TorBox returned an invalid download ID.");
+      const state = String(row.download_state || "").trim();
+      const unavailable = /^(failed|expired|missing|reported missing|error|deleted|uploaderror|downloaderror)/i.test(state);
+      const available = !unavailable && row.download_present !== false && ready(row);
+      return {kind, id, name: String(row.name || row.filename || id), sizeBytes: Number(row.size) || 0,
+        added: Date.parse(row.created_at) || 0, available,
+        state: available ? "Ready" : unavailable ? state : row.download_present === false ? "Unavailable" : state || "Checking"};
+    }
+
+    function ordered(items) {
       const seen = new Set();
-      return answers.flatMap((answer) => answer.items || []).filter((item) => {
-        // An answer may carry one item more than asked for, which the next page then repeats.
-        const key = `${item.kind}:${item.id}`;
+      return items.filter(item => {
+        const key = item.kind + ":" + item.id;
         return !seen.has(key) && seen.add(key);
-      }).sort((a, b) => b.added - a.added);
+      }).sort((a,b) => b.added - a.added);
+    }
+
+    async function separate(types, signal) {
+      const answers = await Promise.all(types.map(async kind => {
+        try { return {kind, items: (await rows(kind, signal)).map(row => entry(kind,row))}; }
+        catch (error) {
+          if (signal?.aborted || error.name === "AbortError") throw error;
+          return {kind,error};
+        }
+      }));
+      if (answers.every(a => a.error)) throw answers[0].error;
+      const missing = answers.filter(a => a.error).map(a => a.kind);
+      return {items: ordered(answers.flatMap(a => a.items || [])),
+        warning: missing.length ? "Could not load TorBox " + missing.join(", ") + ". Retry to refresh." : ""};
+    }
+
+    // Keep the ready-only interface for existing callers.
+    async function cloud({signal} = {}) {
+      const result = await separate(Object.keys(CLOUD),signal);
+      return result.items.filter(item => item.available);
+    }
+
+    async function dashboard({signal, kind = "all", offset = 0} = {}) {
+      const limit = 50;
+      const types = kind === "all" ? Object.keys(CLOUD) : [kind];
+      const filter = kind === "all" ? "" : "&type=" + cloudTypes[kind];
+      try {
+        const data = await call("/v1/api/downloads/mylist?files=false&limit=" + limit + "&offset=" + offset + filter,
+          {signal,maxBytes: LIST_BYTES});
+        if (!Array.isArray(data)) throw new Error("Invalid TorBox download list.");
+        if (data.length || offset) {
+          const items = data.map(row => {
+            const type = types.find(k => cloudTypes[k] === row.download_type);
+            if (!type) throw new Error("Unknown TorBox download type.");
+            return entry(type,row);
+          });
+          return {items:ordered(items),more:data.length === limit,warning:""};
+        }
+      } catch (error) {
+        if (signal?.aborted || error.name === "AbortError" || error.passing || /rejected the API key|rate limiting/.test(error.message)) throw error;
+      }
+      const result = await separate(types,signal);
+      return {items:result.items.slice(offset,offset+limit),more:result.items.length > offset+limit,warning:result.warning};
     }
 
     /** The files of one of the account's items, by name. */
     async function cloudFiles(item, { signal } = {}) {
-      const found = await status(item, { signal, maxBytes: LIST_BYTES });
-      return (Array.isArray(found?.files) ? found.files : []).filter((file) => file && Number.isSafeInteger(file.id))
-        .map((file) => ({ id: file.id, name: baseName(file.short_name || file.name), sizeBytes: Number(file.size) || 0 }))
+      let found;
+      try {
+        found = await call("/v1/api/" + CLOUD[item.kind].path + "/myitem?id=" + item.id + "&files=true", {signal,maxBytes:LIST_BYTES});
+      } catch (error) {
+        if (signal?.aborted || error.name === "AbortError" || error.passing || /rejected the API key|rate limiting/.test(error.message)) throw error;
+      }
+      if (found?.download_present !== false && !Array.isArray(found?.files)) found = await status(item, { signal, maxBytes: LIST_BYTES });
+      if (!found || (found.id != null && numeric(found.id) !== numeric(item.id))) throw new Error("TorBox file list does not match this download.");
+      if (found.download_present === false || /^(expired|missing|reported missing|failed|deleted|error)/i.test(String(found.download_state || "")))
+        throw new Error("TorBox says this file is unavailable. Refresh to check again.");
+      if (item.available === false && !ready(found)) throw new Error("TorBox has not marked this file ready yet.");
+      return (Array.isArray(found?.files) ? found.files : []).filter((file) => file && numeric(file.id) !== null)
+        .map((file) => ({ id: numeric(file.id), name: baseName(file.short_name || file.name), sizeBytes: Number(file.size) || 0 }))
         .sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
     }
 
-    return { create, status, prepare, cloud, cloudFiles, link };
+    return { create, status, prepare, cloud, dashboard, cloudFiles, link };
   }
 
 export { baseName, createTorbox, createdId, pickFile, ready };

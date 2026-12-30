@@ -1265,6 +1265,42 @@ CURLcode Service::perform_prefix_probe(Transfer& probe) {
   probe.probe_from = 0; probe.probe_length = 1; probe.accepted = 0;
   if (!configure(probe)) return CURLE_FAILED_INIT;
   auto result = perform_probe(probe);
+  // Seedbox nodes may round tiny ranges up. Never store an oversized response.
+  const auto oversized = [&] {
+    return !probe.job->cancelled && result == CURLE_WRITE_ERROR &&
+      probe.error == "invalid range probe body" && probe.status == 206;
+  };
+  if (oversized() && !probe.mirror && probe.job->sources.empty()) {
+    static const char* const nodes[] = {"debrid.link", "debrid-link.com", "debrid-link.fr"};
+    if (host_in(probe.job->request.url, nodes)) {
+      const auto total = probe.content_range ? probe.range_total : probe.job->request.expected_bytes;
+      platform_log("download: Debrid-Link oversized prefix, retrying 64 KiB");
+      probe.probe_length = 65536; probe.accepted = 0;
+      if (!configure(probe)) return CURLE_FAILED_INIT;
+      result = perform_probe(probe);
+      if (oversized()) {
+        // Only fall back to a fresh GET for a known-size file. Its probe body
+        // stops on the first callback. The existing HTTP 200 path streams it.
+        const auto expected = total ? total : (probe.content_range ? probe.range_total : 0);
+        if (!expected || (probe.content_range && probe.range_total != expected)) return result;
+        platform_log("download: Debrid-Link oversized retry, checking single stream");
+        probe.probe_length = 1; probe.accepted = 0;
+        if (!configure(probe) || curl_easy_setopt(probe.curl, CURLOPT_RANGE, static_cast<const char*>(nullptr)) != CURLE_OK)
+          return CURLE_FAILED_INIT;
+        result = perform_probe(probe);
+        if (!probe.job->cancelled && probe.status < 400 &&
+            (probe.status != 200 || !probe.length_known || probe.content_length != expected)) {
+          probe.error = "Debrid-Link stream size or status mismatch";
+          return CURLE_WRITE_ERROR;
+        }
+      } else if (total && ((probe.status == 206 && probe.content_range && probe.range_total != total) ||
+                          (probe.status == 200 && (!probe.length_known || probe.content_length != total)))) {
+        probe.error = "Debrid-Link file size changed during probe";
+        return CURLE_WRITE_ERROR;
+      }
+      return result;
+    }
+  }
   // Some CDNs (including Real-Debrid) send the whole file for bytes=0-0,
   // despite a Content-Range claiming only that byte. Retry a bounded prefix;
   // callers still validate its exact span, total and received byte count.

@@ -10,37 +10,19 @@ import { VERSION } from '../version.js';
 import { Archives, Downloads, FileSystem, Http, Platform } from '@ps5-react/core';
 
   var TITLE = "PPSA99058";
-  // Not overridable by a file: an older Overdrive leaves `overdrive/update-feed` in the data
-  // directory naming its own releases repository, which no longer exists — every install upgraded
-  // in place then asked a dead feed for updates instead of this one (issue #122).
-  //
-  // Two feeds, both asked at once: GitHub's release API while the account answers, and this
-  // project's own feed on GitLab, which carries the same shape (the release, its notes, and the
-  // asset's size and sha256). The newest release of the two wins, so one host going quiet never
-  // leaves an installed Overdrive without a way to update.
-  var FEEDS = [
-    { name: "github", url: "https://api.github.com/repos/MyLuxy/overdrive/releases/latest" },
-    { name: "gitlab", url: "https://gitlab.com/myluxy/overdrive/-/raw/main/update-feed.json" }
-  ];
+  const FEEDS = [{ name: "fork", url: "https://api.github.com/repos/djoma98/overdrive/releases/latest" }];
   function location() {
     if (Platform.OS !== "ps5") return { installDir: `${FileSystem.dataDir}/homebrew/${TITLE}`, workDir: `${FileSystem.dataDir}/overdrive-update` };
     return locateInstall({ http: Http, fs: FileSystem, title: TITLE, roots: storageRoots });
   }
-  // One package carries an update: the image alone, for an image install. A folder install is
-  // offered nothing, because replacing it would hand `replaceImage` a folder holding an image.
-  function assetFor({ image }) {
-    if (Platform.OS !== "ps5") return "Overdrive-desktop.zip";
-    return image ? "update.zip" : null;
+  function assetFor(install) {
+    return Platform.OS === "ps5" && install.installDir && !install.image ? "Overdrive.zip" : null;
   }
-  var foundInstall;
-  var located = new Promise((resolve2) => {
-    foundInstall = resolve2;
-  });
   var updater;
   async function instance2() {
     if (updater) return updater;
     const install = await location();
-    foundInstall(install);
+    if (!assetFor(install)) return null;
     return updater = createUpdater({
       http: Http,
       downloads: Downloads,
@@ -57,17 +39,19 @@ import { Archives, Downloads, FileSystem, Http, Platform } from '@ps5-react/core
   function useAvailableUpdate() {
     const [update, setUpdate] = (0, useState)(null);
     (0, useEffect)(() => {
+      let active = true;
       const id = setTimeout(async () => {
         try {
           const current = await instance2();
-          void current.cleanup();
-          // Keep the fork installed. Catalog updates are separate.
-          setUpdate(null);
+          if (!current) return;
+          await current.cleanup();
+          const next = await current.check();
+          if (active && next) setUpdate(next);
         } catch (error2) {
           console.log(`overdrive: update check failed: ${error2.message}`);
         }
       }, CHECK_DELAY_MS);
-      return () => clearTimeout(id);
+      return () => { active = false; clearTimeout(id); };
     }, []);
     return update;
   }
@@ -77,14 +61,10 @@ import { Archives, Downloads, FileSystem, Http, Platform } from '@ps5-react/core
     } catch (error2) {
       console.log(`[update] queue not yielded: ${error2.message}`);
     }
-    return (await instance2()).install(update, onProgress);
-  }
-  function useFolderInstall() {
-    const [folder, setFolder] = (0, useState)(false);
-    (0, useEffect)(() => {
-      if (Platform.OS === "ps5") located.then((install) => setFolder(Boolean(install.installDir)));
-    }, []);
-    return folder;
+    const current = await instance2();
+    if (!current) throw new Error("Install the folder build first.");
+    if (downloadQueue().awake) throw new Error("Pause active downloads before updating.");
+    return current.install(update, onProgress);
   }
 
-export { installUpdate, useAvailableUpdate, useFolderInstall };
+export { installUpdate, useAvailableUpdate };

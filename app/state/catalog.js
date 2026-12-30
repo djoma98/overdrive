@@ -1,6 +1,7 @@
 // ../pub-game-store/native/state/catalog.js
 // reconstructed from the esbuild bundle in eboot.bin
 
+import { posters } from '../data/extra-posters.js';
 import { features, games, twins } from '../data/catalog.js';
 import { formats as formatIndex } from '../data/formats.js';
 import { formatDate2, formatNumber2, t } from '../i18n/core.js';
@@ -93,6 +94,13 @@ import { FileSystem, Image } from '@ps5-react/core';
   for (const game of entries) {
     Object.setPrototypeOf(game, Entry);
     game.genres = [...new Set(game.genres.flatMap((genre) => genre.split(" / ")).map((genre) => SYNONYMS[genre] ?? genre))];
+    const choices = posters[game.id];
+    if (Array.isArray(choices) && choices.length) {
+      game.art ||= {};
+      const covers = [...new Set([game.art.cover, ...game.art.coverFallbacks || [], ...choices].filter(Boolean).map(coverSize))];
+      game.art.cover = covers.shift();
+      game.art.coverFallbacks = covers;
+    }
     (_a = game.art).cover && (_a.cover = coverSize(game.art.cover));
     if (game.art.coverFallbacks) game.art.coverFallbacks = game.art.coverFallbacks.map(coverSize);
   }

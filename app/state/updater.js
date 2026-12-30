@@ -26,7 +26,7 @@ import { formatBytes } from './size.js';
     // could update look current. A release is still refused without its sha256, whichever feed
     // carried it, because installing one replaces the app's image.
     async function check() {
-      const installed = installedImage();
+      const installed = image ? installedImage() : null;
       if (installed) return installed;
       const answers = await Promise.allSettled(feeds.map(async ({ url }) => {
         const response = await http.request(url, { headers: { Accept: "application/vnd.github+json", "User-Agent": "Overdrive" }, maxBytes: 1024 ** 2 });
@@ -44,6 +44,9 @@ import { formatBytes } from './size.js';
         const release = answer.value;
         const file = (release.assets || []).find((item) => item.name === asset);
         const sha256 = /^sha256:([0-9a-f]{64})$/i.exec(file?.digest || "")?.[1];
+        if (asset === "Overdrive.zip" && (!/^v1\.2\.[1-9]\d{0,8}$/.test(release.tag_name) ||
+            release.draft || release.prerelease || !Number.isSafeInteger(file?.size) || file.size <= 0 ||
+            file.browser_download_url !== `https://github.com/djoma98/overdrive/releases/download/${release.tag_name}/Overdrive.zip`)) return;
         if (!release.tag_name || !newer(release.tag_name, version2) || !file || !sha256) {
           said.push(`${name}: nothing to offer`);
           return;
@@ -215,6 +218,13 @@ import { formatBytes } from './size.js';
         return { relaunch: false };
       }
       const staged = contentOf(extracted);
+      if (asset === "Overdrive.zip") {
+        const files = ["eboot.bin", "sce_sys/param.json", "overdrive-service.elf", "overdrive-service.receipt.json", "folder-version.txt"];
+        if (staged !== extracted + "/PPSA99058" || files.some(name => !fs.exists(staged + "/" + name)) ||
+            JSON.parse(fs.readFile(staged + "/sce_sys/param.json")).titleId !== "PPSA99058" ||
+            fs.readFile(staged + "/folder-version.txt").trim() !== update.version)
+          throw new Error("Wrong or incomplete Overdrive folder update. The installed files were left unchanged.");
+      }
       const pace = pacer(CHANGES_PER_FRAME);
       await openUp(staged, pace);
       await pace.step();

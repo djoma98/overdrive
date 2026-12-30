@@ -4,7 +4,21 @@ This unofficial fork of [MyLuxy's Overdrive 1.2.0](https://github.com/MyLuxy/ove
 
 ## Get the right build
 
-Use **Actions → build → your successful run → Artifacts → Overdrive** on your fork. The workflow creates an artifact without publishing a release. The stock release links, screenshots and updater instructions in the upstream reference below describe the original app. Installing one of those builds replaces this edition. The automatic app update check is disabled here, while catalog updates continue. Both editions share the same app data. Finish outstanding transfers before switching and keep a backup. A new preference applies to future catalog selections. Explicitly routed jobs and cloud files keep their provider.
+Download **Actions → build → successful run → Artifacts → Overdrive**. Extract the single ZIP once. Keep the entire `PPSA99058` folder together, including the service and its receipt. The expected layout is `homebrew/PPSA99058/eboot.bin`. Finish transfers, close Overdrive and back up the old install before switching. Move any old Overdrive image or second copy out of scanned locations. Keep your existing app data. Use the homebrew manager's rescan if needed.
+
+### Folder updates
+
+Branch pushes produce a test ZIP only. The first switch from an image requires a manual folder install. Folder builds offer newer public releases from `djoma98/overdrive` after checking the asset name, version and SHA-256 metadata. They validate the downloaded folder before replacing files. Pause active transfers first. Catalog refreshes are independent. The upstream instructions further down refer to the original image build.
+
+To **publish a public update** after testing, explicitly push a unique tag starting with `publish-folder-` on the tested commit. This starts another build and publishes a new numbered release with `Overdrive.zip`. Alternatively, if this workflow is on the default branch, use Run workflow with the publish checkbox. Only publish builds you intend to distribute. Normal branch pushes do neither.
+
+### Connect a device
+
+This build includes Overdrive’s experimental background service, which also runs the queue. In **Connect a device**, scan the QR code or enter the PIN on your phone or computer at [Overdrive Link](https://overdriveps5.dev/connect). The optional PS5 browser button opens the service’s short-lived console status page. Pairing requires the running service and a reachable relay. The system browser cannot create the code by itself.
+
+### Sources and covers
+
+The picker groups available entries into full games, DLC, backports and unlocks, then fixes and updates. External-link icons indicate browser sources. Existing eligibility rules still apply. BlackBox artwork is matched by title ID across the live, backup, delta and repository catalogs. Available cover URLs fill blanks and follow the original art as fallbacks. Some hosts may reject requests. BlackBox uses literal search with accent folding, so this fork keeps its existing search.
 
 ## PS5 system browser
 

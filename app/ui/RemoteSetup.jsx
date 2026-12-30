@@ -2,7 +2,8 @@ import '../assets/Inter-Regular.ttf';
 import '../assets/JetBrainsMono-Regular.ttf';
 import {jsx,jsxs} from 'react/jsx-runtime';
 import {useEffect,useRef,useState} from 'react';
-import {FocusScope,Text,View} from '@ps5-react/core';
+import {openPairingStatus} from './console-pairing.js';
+import {FocusScope,Text,View,Linking} from '@ps5-react/core';
 import {serviceAvailable,serviceClient} from '../state/remote-service.js';
 import {Button2} from './Button.jsx';
 import {Icon} from './Icon.jsx';
@@ -78,13 +79,14 @@ export function RemoteSetup({onClose}) {
             jsx(Step,{number:'1',title:'Open Overdrive on your device.',description:'Scan the QR code or go to overdriveps5.dev/connect.'}),
             jsx(Step,{number:'2',title:'Enter the code on your device.',description:'Your device connects automatically. No confirmation is needed here.'})
           ]}),
-          !available?jsx(Text,{style:{...text,fontSize:22,color:colors.warn},children:'Browser access is not available in this build.'}):null,
+          !available?jsx(Text,{style:{...text,fontSize:22,color:colors.warn},children:'Overdrive Link requires the background service. Install the complete app folder.'}):null,
           available?jsx(Button2,{label:phase==='error'?'Try again':phase==='starting'?'Preparing connection...':phase==='connected'?'Connect another device':'New pairing code',icon:'link',focusKey:'settings:remote:pair',autoFocus:true,onPress:()=>{if(phase!=='starting')void pair();},style:{alignSelf:'flex-start'}}):null,
+          available&&activeCode?jsx(Button2,{label:'Open pairing status in PS5 browser',icon:'external',focusKey:'settings:remote:browser',onPress:()=>setError(openPairingStatus(code,Linking)),style:{alignSelf:'flex-start',marginTop:12}}):null,
           error?jsx(Text,{style:{...text,width:900,fontSize:21,lineHeight:31,color:colors.warn,marginTop:24},children:error}):null
         ]}),
         jsxs(View,{style:{width:676,minHeight:600,borderRadius:26,backgroundColor:colors.surface,paddingVertical:40,paddingHorizontal:48,alignItems:'center',justifyContent:'center',gap:22},children:[
           activeCode?jsx(QRCode,{text:code.url,size:300}):jsx(View,{style:{width:300,height:300,borderRadius:22,backgroundColor:colors.surface2,alignItems:'center',justifyContent:'center'},children:jsx(Icon,{name:phase==='connected'?'check':'link',size:80,color:phase==='connected'?colors.fg:colors.subtle})}),
-          jsx(Text,{style:{...text,fontFamily:activeCode?'JetBrainsMono-Regular':'Inter-Regular',fontSize:activeCode?52:30,lineHeight:activeCode?64:42,fontWeight:600,letterSpacing:activeCode?3:-.5,textAlign:'center'},children:!available?'Browser access unavailable':activeCode?code.code.slice(0,4)+' '+code.code.slice(4):phase==='connected'?'Device paired':phase==='error'?'Connection unavailable':'Preparing your code...'}),
+          jsx(Text,{style:{...text,fontFamily:activeCode?'JetBrainsMono-Regular':'Inter-Regular',fontSize:activeCode?52:30,lineHeight:activeCode?64:42,fontWeight:600,letterSpacing:activeCode?3:-.5,textAlign:'center'},children:!available?'Pairing service unavailable':activeCode?code.code.slice(0,4)+' '+code.code.slice(4):phase==='connected'?'Device paired':phase==='error'?'Connection unavailable':'Preparing your code...'}),
           jsx(Text,{style:{...text,fontSize:23,lineHeight:32,color:colors.muted,textAlign:'center'},children:phase==='connected'?connected:'overdriveps5.dev/connect'}),
           activeCode?jsx(Text,{style:{...text,fontSize:19,lineHeight:28,color:colors.subtle},children:'Expires in '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')}):null
         ]})

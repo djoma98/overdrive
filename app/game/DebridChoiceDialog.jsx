@@ -26,7 +26,7 @@ import { FocusScope, Text, View } from '@ps5-react/core';
       focusKey, onPress,
       style: (state) => [{ position: "relative", flex: 1, gap: 16, borderRadius: 20, padding: 32, ...glass.tile }, state.focused ? glass.selected : null],
       children: [
-        /* @__PURE__ */ (0, jsx)(FocusRing, {}),
+        /* @__PURE__ */ (0, jsx)(FocusRing, { radius: 20 }),
         /* @__PURE__ */ (0, jsx)(View, { style: { width: 96, height: 96, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: colors.surface3 }, children: mark }),
         /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 30, fontWeight: 600, lineHeight: 38 }, children: title }),
         /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 21, color: colors.muted, lineHeight: 31 }, children: body })
@@ -70,7 +70,7 @@ import { FocusScope, Text, View } from '@ps5-react/core';
           onPress: () => setRemember(!remember),
           style: (state) => [{ position: "relative", flexDirection: "row", alignItems: "center", gap: 18, borderRadius: 14, marginHorizontal: -16, paddingHorizontal: 16, paddingVertical: 12 }, state.focused ? { backgroundColor: colors.surface2 } : null],
           children: [
-            /* @__PURE__ */ (0, jsx)(FocusRing, {}),
+            /* @__PURE__ */ (0, jsx)(FocusRing, { radius: 14 }),
             /* @__PURE__ */ (0, jsx)(View, { style: { width: 34, height: 34, alignItems: "center", justifyContent: "center", borderRadius: 8, borderWidth: 2, borderColor: remember ? colors.fg : colors.subtle, backgroundColor: remember ? colors.fg : "transparent" }, children: remember ? /* @__PURE__ */ (0, jsx)(Icon, { name: "check", size: 22, color: colors.accentFg }) : null }),
             /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 2 }, children: [
               /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 22, fontWeight: 600 }, children: t2("stream.remember") }),

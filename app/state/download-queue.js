@@ -1195,6 +1195,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
       console.log(`[download-queue] ${job2.id}: the console took it ${taken.name}`);
       job2.state = "installed";
       job2.streamed = true;
+      if (Number.isSafeInteger(link.total) && link.total > 0) job2.fileTransferBytes = link.total;
       job2.written = job2.total || 0;
       job2.bytesPerSecond = 0;
       // Served by the app, the console's download lasts as long as the app does, or until a later
@@ -1272,6 +1273,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
         delete job2.reconnecting;
         if (kept()) {
           job2.total = proxy.total;
+          job2.fileTransferBytes = proxy.total;
           job2.message = outcome && t(outcome);
           // Overdrive Link says how it ended too.
           if (outcome === "downloads.reconnectFailed") proxy.refusal = "failed";
@@ -1398,6 +1400,8 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
           const completedBytes = progress.completedBytes ?? progress.written ?? 0;
           if (completedBytes > 0 || !job2.written) job2.written = completedBytes;
           job2.total = progress.total ?? job2.total;
+          if (completedBytes > 0 && Number.isSafeInteger(progress.total) && progress.total >= completedBytes)
+            job2.fileTransferBytes = progress.total;
           job2.received = progress.received || 0;
           job2.connections = progress.connections || 0;
           job2.bytesPerSecond = progress.bytesPerSecond || 0;

@@ -12,7 +12,6 @@ import { DownloadToast } from './DownloadToast.jsx';
 import { DownloadsBadge } from './DownloadsBadge.jsx';
 import { Logo } from './Logo.jsx';
 import { NavItem } from './NavItem.jsx';
-import { NavPill, useNavLayouts } from './NavPill.jsx';
 import { useSections } from './useSections.js';
 import { VERSION } from '../version.js';
 import { FocusScope, Text, View } from '@ps5-react/core';
@@ -26,7 +25,6 @@ import { FocusScope, Text, View } from '@ps5-react/core';
     const { top } = useNavState();
 
     const immersive = useIsImmersive();
-    const [layouts, track] = useNavLayouts();
     const down = top.name === "browse" ? "page" : top.name === "homebrew" ? "homebrew-page" : "screen";
     const toastAction = (0, useRef)(null);
     const onAction = (action) => {
@@ -47,8 +45,7 @@ import { FocusScope, Text, View } from '@ps5-react/core';
     return /* @__PURE__ */ (0, jsxs)(FocusScope, { onAction, onBack, children: [
       children,
       /* @__PURE__ */ (0, jsx)(DownloadToast, { actionRef: toastAction }),
-      /* @__PURE__ */ (0, jsx)(View, { style: immersive ? { position: "absolute", left: 0, right: 0, top: 0, zIndex: 40, display: "none" } : { position: "absolute", left: 0, right: 0, top: 0, zIndex: 40 }, children: /* @__PURE__ */ (0, jsx)(FocusScope, { focusKey: "header", inert: immersive, children: /* @__PURE__ */ (0, jsxs)(View, { onLayout: track("header"), style: { height: 96, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#08080a9e", borderBottomWidth: 1, borderColor: "#ffffff12", paddingHorizontal: 48 }, children: [
-        /* @__PURE__ */ (0, jsx)(NavPill, { section: shown, layouts }),
+      /* @__PURE__ */ (0, jsx)(View, { style: immersive ? { position: "absolute", left: 0, right: 0, top: 0, zIndex: 40, display: "none" } : { position: "absolute", left: 0, right: 0, top: 0, zIndex: 40 }, children: /* @__PURE__ */ (0, jsx)(FocusScope, { focusKey: "header", inert: immersive, children: /* @__PURE__ */ (0, jsxs)(View, { style: { height: 96, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#08080a9e", borderBottomWidth: 1, borderColor: "#ffffff12", paddingHorizontal: 48 }, children: [
         /* Original left-side text navigation, now with icons alongside the labels. */
         /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 0 }, children: [
           /* Overdrive's mark is the header's label, not a stop: the D-pad starts on Discover, and no
@@ -71,7 +68,6 @@ import { FocusScope, Text, View } from '@ps5-react/core';
             label: t2("nav.discover"),
             current: shown === "discover",
             onPress: on.discover,
-            onLayout: track("discover"),
             nextFocusDown: down
           }),
           /* @__PURE__ */ (0, jsx)(NavItem, {
@@ -80,7 +76,6 @@ import { FocusScope, Text, View } from '@ps5-react/core';
             label: t2("nav.browse"),
             current: shown === "browse",
             onPress: on.browse,
-            onLayout: track("browse"),
             nextFocusDown: down
           }),
           /* @__PURE__ */ (0, jsx)(NavItem, {
@@ -89,7 +84,6 @@ import { FocusScope, Text, View } from '@ps5-react/core';
             label: t2("nav.homebrew"),
             current: shown === "homebrew",
             onPress: on.homebrew,
-            onLayout: track("homebrew"),
             nextFocusDown: down
           }),
           /* @__PURE__ */ (0, jsx)(NavItem, {
@@ -98,7 +92,6 @@ import { FocusScope, Text, View } from '@ps5-react/core';
             label: t2("nav.search"),
             current: shown === "search",
             onPress: on.search,
-            onLayout: track("search"),
             nextFocusDown: down
           }),
         ] }),
@@ -115,7 +108,6 @@ import { FocusScope, Text, View } from '@ps5-react/core';
                 compact: true,
                 current: shown === "favorites",
                 onPress: on.favorites,
-                onLayout: track("favorites"),
                 nextFocusDown: down,
                 ...focusEnd(rtl, keyOf("downloads"))
               }
@@ -128,7 +120,6 @@ import { FocusScope, Text, View } from '@ps5-react/core';
                 compact: true,
                 current: shown === "downloads",
                 onPress: on.downloads,
-                onLayout: track("downloads"),
                 nextFocusDown: down,
                 children: BADGE
               }
@@ -141,7 +132,6 @@ import { FocusScope, Text, View } from '@ps5-react/core';
                 compact: true,
                 current: shown === "files",
                 onPress: on.files,
-                onLayout: track("files"),
                 nextFocusDown: down
               }
             ),
@@ -153,7 +143,6 @@ import { FocusScope, Text, View } from '@ps5-react/core';
                 compact: true,
                 current: shown === "settings",
                 onPress: on.settings,
-                onLayout: track("settings"),
                 nextFocusDown: down,
                 ...focusEnd(rtl, keyOf("settings"))
               }

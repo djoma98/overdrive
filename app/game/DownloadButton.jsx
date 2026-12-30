@@ -280,7 +280,7 @@ import { DownloadFormats, FileSystem, Platform, Text, View, motion } from '@ps5-
             onAnimationComplete: () => setPulse(false),
             children: [
               /* @__PURE__ */ (0, jsx)(DownloadLabel, { status: shown, amount, dark: !inProgress && !disabled }),
-              inProgress && /* @__PURE__ */ (0, jsx)(
+              inProgress && progress >= 0.005 && /* @__PURE__ */ (0, jsx)(
                 motion.View,
                 {
                   style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, overflow: "hidden", backgroundColor: "#f2f2f3" },
@@ -294,7 +294,7 @@ import { DownloadFormats, FileSystem, Platform, Text, View, motion } from '@ps5-
             ]
           }
         ),
-        /* @__PURE__ */ (0, jsx)(FocusRing, {})
+        /* @__PURE__ */ (0, jsx)(FocusRing, { radius: 9, halo: !inProgress && !disabled })
       ] }),
       /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", justifyContent: "space-between" }, children: [
         WAITING.includes(shown) ? /* @__PURE__ */ (0, jsx)(ShimmerText, { textStyle: STATUS, children: stateText }) : /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#8a8a94", lineHeight: 30 }, children: stateText }),

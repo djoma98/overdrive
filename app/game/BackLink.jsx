@@ -29,7 +29,7 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
   function BackLink({ onPress }) {
     return /* @__PURE__ */ (0, jsxs)(View, { onPress, nextFocusUp: "nav:search", style: { position: "relative", alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 6 }, children: [
       /* @__PURE__ */ (0, jsx)(Label2, {}),
-      /* @__PURE__ */ (0, jsx)(FocusRing, {})
+      /* @__PURE__ */ (0, jsx)(FocusRing, { radius: 6 })
     ] });
   }
 

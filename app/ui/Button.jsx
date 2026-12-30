@@ -47,7 +47,7 @@ import { Text, motion, useIsFocused } from '@ps5-react/core';
         transition: pressMotion,
         style: ({ focused }) => [BASE, SIZE2[size], BOX[variant], focused && FOCUSED_BOX[variant], style],
         children: [
-          variant === "primary" && halo ? /* @__PURE__ */ (0, jsx)(FocusRing, { halo: true, radius: 6 }) : /* @__PURE__ */ (0, jsx)(FocusRing, {}),
+          (0, jsx)(FocusRing, { radius: style?.borderRadius ?? BASE.borderRadius, halo: variant === "primary" && halo }),
           children,
           /* @__PURE__ */ (0, jsx)(Content, { variant, size, label, icon, iconFill })
         ]

@@ -13,6 +13,9 @@ import { Icon } from '../ui/Icon.jsx';
 import { PlatformBadge } from '../ui/PlatformBadge.jsx';
 import { SideSheet } from '../ui/SideSheet.jsx';
 import { colors } from '../ui/colors.js';
+import { formatBytes } from '../state/size.js';
+import { useJobs } from '../downloads/useQueue.js';
+import { sourceDetail, measuredBytes, sourceSize } from './source-size.js';
 import { createNameLookup, inspectSource } from './source-filename.js';
 import { Http, Text, View, useIsFocused } from '@ps5-react/core';
 
@@ -33,23 +36,25 @@ import { Http, Text, View, useIsFocused } from '@ps5-react/core';
       /* @__PURE__ */ (0, jsx)(Text, { style: { width: 423, fontFamily: "Inter-Regular", fontSize: 20, color: tint, numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 28 }, children: status.text })
     ] });
   }
-  function RowFace({ info, checked, bb, icon, name, detail: detail2, size, recommended, current, cdn, status, platform }) {
+  function RowFace({ release, measured, info, checked, bb, icon, name, detail: detail2, recommended, current, cdn, status, platform }) {
     const t2 = useT();
     const focused = useIsFocused();
     const [found, setFound] = useState(null);
     const page = info.page;
-    const known = info.lookup ? checked : info.named;
-    const filename = known || (found?.page === page && found.name) || info.named;
+    const meta = found?.page === page ? found.meta : null;
+    const filename = checked?.name || meta?.name || info.named;
+    const shown = sourceSize(release, measured, checked, meta);
+    const size = shown.bytes ? (shown.exact ? "" : "≈") + formatBytes(shown.bytes) : "";
     useEffect(() => {
-      if (!focused || !page || !info.lookup || checked === undefined || checked) return;
+      if (!focused || !page || checked === undefined || (checked?.bytes && checked?.name)) return;
       let active = true;
       const timer = setTimeout(() => {
-        filenames.page(info).then(name => {
-          if (active && name) setFound({page, name});
+        filenames.pageInfo(info).then(meta => {
+          if (active && meta) setFound({page, meta});
         }).catch(() => {});
-      }, 350);
+      }, 300);
       return () => { active = false; clearTimeout(timer); };
-    }, [focused, page, checked, info.lookup]);
+    }, [focused, page, checked]);
     const ink2 = focused ? colors.fg : colors.muted;
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
       cdn ? /* @__PURE__ */ (0, jsx)(CdnAura, { radius: 8, width: 492 }) : null,
@@ -63,26 +68,26 @@ import { Http, Text, View, useIsFocused } from '@ps5-react/core';
           platform ? /* @__PURE__ */ (0, jsx)(PlatformBadge, { platforms: [platform], scale: 0.8 }) : null,
           recommended ? /* @__PURE__ */ (0, jsx)(View, { style: { borderRadius: 3, backgroundColor: "#f2f2f3", paddingHorizontal: 9, paddingVertical: 2 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, fontWeight: 600, color: "#000000", lineHeight: 24 }, children: t2("sources.recommended") }) }) : null
         ] }),
-        /* @__PURE__ */ (0, jsx)(Text, { style: [{ width: 450, fontFamily: "Inter-Regular", fontSize: 21, numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 30 }, { color: ink2 }], children: detail2 || t2("sources.noDetails") }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: [{ width: 432, fontFamily: "Inter-Regular", fontSize: 21, numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 30 }, { color: ink2 }], children: sourceDetail(detail2, shown.bytes) || t2("sources.noDetails") }),
         filename && filename !== detail2 ? (0, jsx)(Text, {
-          style: { width: 450, fontFamily: "Inter-Regular", fontSize: 19, lineHeight: 26,
+          style: { width: 432, fontFamily: "Inter-Regular", fontSize: 19, lineHeight: 26,
             color: focused ? "#c3e6ff" : "#a1b4c8", numberOfLines: focused ? 4 : 1, ellipsizeMode: "tail" },
           children: filename
         }) : null,
         status ? /* @__PURE__ */ (0, jsx)(StatusLine, { status }) : null
       ] }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: [{ width: 108, fontFamily: "Inter-Regular", fontSize: 21, textAlign: "end", lineHeight: 30 }, { color: ink2 }], children: size ?? "" }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: [{ width: 122, fontFamily: "Inter-Regular", fontSize: 20, textAlign: "end", lineHeight: 30 }, { color: ink2 }], children: size ?? "" }),
       /* @__PURE__ */ (0, jsx)(View, { style: { width: 27, alignItems: "flex-end" }, children: current ? /* @__PURE__ */ (0, jsx)(Icon, { name: "check", size: 18, color: colors.fg }) : null })
     ] });
   }
-  function Section2({ group, items, selected, recommended, revealed, onPick }) {
+  function Section2({ jobs, group, items, selected, recommended, revealed, onPick }) {
     const infos = items.map(item => inspectSource(item.release));
-    const hashes = infos.filter(info => info.lookup && info.hash).map(info => info.hash).join(",");
+    const hashes = infos.filter(info => info.hash).map(info => info.hash).join(",");
     const [results, setResults] = useState(null);
     useEffect(() => {
       if (!hashes) return;
       let active = true;
-      filenames.names(hashes.split(",")).then(map => {
+      filenames.metadata(hashes.split(",")).then(map => {
         if (active) setResults({hashes, map});
       }).catch(() => { if (active) setResults({hashes, map: new Map()}); });
       return () => { active = false; };
@@ -95,18 +100,19 @@ import { Http, Text, View, useIsFocused } from '@ps5-react/core';
         note ? /* @__PURE__ */ (0, jsx)(Text, { style: { width: 660, fontFamily: "Inter-Regular", fontSize: 21, color: "#8a8a94", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 30 }, children: t2(note) }) : null
       ] }),
       items.map(({ release, index }, row) => {
-        const { name, detail: detail2, size, status, platform } = describeSource(release);
+        const { name, detail: detail2, status, platform } = describeSource(release);
         return /* @__PURE__ */ (0, jsx)(View, { autoFocus: index === selected || revealed && row === 0, onPress: () => onPick(index), style: (_state) => [{ position: "relative", minHeight: 84, flexDirection: "row", alignItems: "center", gap: 18, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 12 }, _state.focused ? { backgroundColor: "#212125" } : null], children: /* @__PURE__ */ (0, jsx)(
           RowFace,
           {
             icon,
             name,
             detail: detail2,
-            size,
+            release,
+            measured: measuredBytes(release, jobs),
             status,
             platform,
             info: infos[row],
-            checked: !infos[row].hash ? "" : results?.hashes === hashes ? results.map.get(infos[row].hash) || "" : undefined,
+            checked: !infos[row].hash ? null : results?.hashes === hashes ? results.map.get(infos[row].hash) || null : undefined,
             bb: release.source === "blackbox-extra",
             cdn: isOverdriveCdn(release.provider),
             recommended: index === recommended && group !== "browser",
@@ -148,6 +154,7 @@ import { Http, Text, View, useIsFocused } from '@ps5-react/core';
     ] });
   }
   function SourcePicker({ title, releases, selected, submit, editions = [], current, onEdition, onClose }) {
+    const { jobs } = useJobs();
     const recommended = preferredRelease(releases);
     const sections = sourceSections(releases);
     const count = (group) => sections.find((section) => section.group === group)?.items.length ?? 0;
@@ -174,7 +181,7 @@ import { Http, Text, View, useIsFocused } from '@ps5-react/core';
         ({ group, items }) => /* @__PURE__ */ (0, jsx)(
           Section2,
           {
-            group,
+            jobs, group,
             items,
             selected,
             recommended,
@@ -191,7 +198,7 @@ import { Http, Text, View, useIsFocused } from '@ps5-react/core';
       count("dlc") ? /* @__PURE__ */ (0, jsx)(
         Section2,
         {
-          group: "dlc",
+          jobs, group: "dlc",
           items: sections.find(({ group }) => group === "dlc").items,
           selected,
           recommended: -1,

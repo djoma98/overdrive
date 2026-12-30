@@ -1,4 +1,5 @@
 // Display-only metadata. A response must never change the queued file, URL or expected size.
+import { byteCount, pageBytes } from './source-size.js';
 import { cancellation } from '../state/download-sources.js';
 
 const pages = new Set(['akirabox.com','akirabox.to','filekeeper.net','datanodes.to','datanodes.co',
@@ -31,7 +32,7 @@ export function inspectSource(release) {
     decoded(plain.split('/').pop()) || clean(row.filename);
   const placeholder = /^([A-Z]{4}\d{5})\.[a-z0-9]+$/i.test(named);
   const page = (pages.has(host) || hash) && !url.includes('?') && !/[\s\\]/.test(plain) &&
-    plain.length < 1024 && !/\/(?:folder|download)(?:\/|$)/i.test(path) && !ext.test(path) ? plain : '';
+    plain.length < 1024 && !/\/(?:folder|download)(?:\/|$)/i.test(path) && (!ext.test(path) || host === "filekeeper.net") ? plain : '';
   // 1fichier uses a bare share ID as the query string.
   const share = host === '1fichier.com' && /^https:\/\/(?:www\.)?1fichier\.com\/\?[a-z0-9_-]{5,64}$/i.test(url);
   return {host, path, hash, page: share ? url : page, named, lookup: !named || placeholder};
@@ -98,14 +99,14 @@ export function createNameLookup(http) {
     const entries = Array.isArray(data) ? data : ids.length === 1 && data ? [data] : [];
     for (const id of ids) {
       const row = entries.find(r=>r && (r.hash === id || (!r.hash && ids.length === 1)));
-      keep('vf:'+id, row && row.exist !== false ? clean(row.name) : '');
+      keep('vf:'+id, row && row.exist !== false ? {name:clean(row.name),bytes:byteCount(row.size)} : null);
     }
   }
-  async function names(hashes) {
+  async function metadata(hashes) {
     const ids = [...new Set(hashes)].filter(id=>/^[a-z0-9]{10}$/i.test(id));
     const missing = ids.filter(id=>hit('vf:'+id) === undefined);
     for (let i=0; i<missing.length; i+=100) await batch(missing.slice(i,i+100));
-    return new Map(ids.map(id=>[id,hit('vf:'+id) || '']));
+    return new Map(ids.map(id=>[id,hit('vf:'+id) || null]));
   }
   async function lookup(info) {
     const {host,path,page} = info;
@@ -117,16 +118,22 @@ export function createNameLookup(http) {
       const doc = await request(api,{},true);
       const obj = doc?.share || doc?.data?.file || doc?.file || doc?.data || doc;
       const name = clean(obj?.originalName || obj?.fileName);
-      if (name) return name;
+      const bytes = byteCount(obj?.fileSize ?? obj?.size ?? obj?.sizeBytes);
+      if (name || bytes) return {name,bytes};
     }
-    return pageName(await request(page,{followRedirects:true},false) || '');
+    const markup = await request(page,{followRedirects:true},false);
+    if (!markup) return null;
+    const data = {name:pageName(markup),...pageBytes(markup)};
+    return data.name || data.bytes || data.approx ? data : null;
   }
-  function page(info) {
-    if (!info.page || !info.lookup) return Promise.resolve('');
+  function pageInfo(info) {
+    if (!info.page) return Promise.resolve(null);
     const key = info.page;
     if (hit(key) !== undefined) return Promise.resolve(hit(key));
     if (!pending.has(key)) pending.set(key,lookup(info).then(name=>keep(key,name),()=>keep(key,'')).finally(()=>pending.delete(key)));
     return pending.get(key);
   }
-  return {names,page};
+  const names = async hashes => new Map([...(await metadata(hashes))].map(([id,item])=>[id,item?.name || '']));
+  const page = async info => (await pageInfo(info))?.name || '';
+  return {names,page,metadata,pageInfo};
 }

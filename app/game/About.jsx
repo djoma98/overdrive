@@ -41,7 +41,7 @@ import { FocusRing } from '../ui/FocusRing.jsx';
       ] }),
       /* @__PURE__ */ (0, jsxs)(View, { focusKey: "game:about", onPress: toggle, style: { position: "relative", marginTop: 18, alignSelf: "flex-start", borderRadius: 6 }, children: [
         /* @__PURE__ */ (0, jsx)(ToggleLabel, { expanded }),
-        /* @__PURE__ */ (0, jsx)(FocusRing, {})
+        /* @__PURE__ */ (0, jsx)(FocusRing, { radius: 6 })
       ] })
     ] });
   }

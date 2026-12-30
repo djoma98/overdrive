@@ -6,6 +6,7 @@ import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { memo } from 'react';
 import { FocusRing } from './FocusRing.jsx';
 import { Icon } from './Icon.jsx';
+import { selected } from './glass.js';
 import { colors } from './colors.js';
 import { Text, View, motion, useIsFocused } from '@ps5-react/core';
 
@@ -14,7 +15,7 @@ import { Text, View, motion, useIsFocused } from '@ps5-react/core';
     const showLabel = Boolean(focusLabel && (focused || (current && !suppressActiveLabel)));
     const color = current || focused ? colors.fg : "#f2f2f3a6";
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
-      /* @__PURE__ */ (0, jsx)(FocusRing, { round: "full" }),
+      /* @__PURE__ */ (0, jsx)(FocusRing, { radius: 30 }),
       icon && !iconAfterLabel && /* @__PURE__ */ (0, jsx)(Icon, { name: icon, size: 18, color, fill: iconFill ? color : "none" }),
       label && (!focusLabel || !showLabel) && /* @__PURE__ */ (0, jsx)(Text, { style: [{ fontFamily: "Inter-Regular", fontSize: 23 }, { color }], children: label }),
       showLabel && /* @__PURE__ */ (0, jsx)(motion.View, {
@@ -32,7 +33,8 @@ import { Text, View, motion, useIsFocused } from '@ps5-react/core';
     ] });
   }
   var NavItem = (0, memo)(function NavItemView({ label, icon, iconFill, trailing, focusLabel, iconAfterLabel = false, suppressActiveLabel = false, compact = false, current = false, children, ...rest2 }) {
-    return /* @__PURE__ */ (0, jsxs)(View, { ...rest2, style: { position: "relative", height: 60, flexDirection: "row", alignItems: "center", gap: 9, borderRadius: 14999, paddingHorizontal: compact ? 14 : 24 }, children: [
+    return /* @__PURE__ */ (0, jsxs)(View, { ...rest2, style: { position: "relative", height: 60, flexDirection: "row", alignItems: "center", gap: 9, borderRadius: 30, paddingHorizontal: compact ? 14 : 24 }, children: [
+      current ? (0, jsx)(View, { pointerEvents: "none", style: { ...selected, position: "absolute", left: 2, right: 2, top: 2, bottom: 2, borderRadius: 28 } }) : null,
       /* @__PURE__ */ (0, jsx)(NavContent, { label, icon, iconFill, trailing, current, focusLabel, suppressActiveLabel, iconAfterLabel }),
       children
     ] });

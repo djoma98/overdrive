@@ -107,7 +107,7 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
       onPress,
       style: (state) => [{ position: "relative", width: TILE_W, height: 128, flexDirection: "row", alignItems: "center", gap: 26, borderRadius: 20, paddingLeft: 26, paddingRight: 34, ...glass.tile }, state.focused ? glass.selected : null],
       children: /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
-        /* @__PURE__ */ (0, jsx)(FocusRing, { round: "lg" }),
+        /* @__PURE__ */ (0, jsx)(FocusRing, { radius: 20 }),
         /* @__PURE__ */ (0, jsx)(View, { style: { width: 76, height: 76, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: focused ? colors.surface3 : colors.surface2 }, children: item.brand
           ? /* @__PURE__ */ (0, jsx)(Icon, { name: item.brand, size: 44, color: colors.fg })
           : /* @__PURE__ */ (0, jsx)(Icon, { name: item.icon, size: 36, color: colors.fg }) }),
@@ -152,7 +152,7 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
       onFocus,
       style: [{ position: "relative", minHeight: 88, flexDirection: "row", alignItems: "center", gap: 22, borderRadius: 18, paddingVertical: 18, paddingHorizontal: 28, ...(focused ? glass.selected : glass.tile) }],
       children: [
-        /* @__PURE__ */ (0, jsx)(FocusRing, { round: "lg" }),
+        /* @__PURE__ */ (0, jsx)(FocusRing, { radius: 18 }),
         row.action
           ? /* @__PURE__ */ (0, jsx)(View, { style: { width: 34, height: 34, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface2 }, children: /* @__PURE__ */ (0, jsx)(Icon, { name: row.action, size: 22, color: colors.fg }) })
           : /* @__PURE__ */ (0, jsx)(View, { style: { width: 34, height: 34, borderRadius: 17, borderWidth: 3, borderColor: selected ? colors.fg : colors.subtle, alignItems: "center", justifyContent: "center", backgroundColor: selected ? colors.fg : "transparent" }, children: selected ? /* @__PURE__ */ (0, jsx)(Icon, { name: "check", size: 20, color: colors.accentFg }) : null }),

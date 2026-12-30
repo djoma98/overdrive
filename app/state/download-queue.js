@@ -2811,7 +2811,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
         deletions.set(job2, deletion);
         return deletion;
       },
-      // `builtIn`: the app shows the page itself (browser-mode.js) instead of the PS5's browser.
+      // This fork's UI always uses the default system-browser path.
       openBrowser(id, { builtIn = false } = {}) {
         const job2 = find(id);
         if (job2.state !== "awaiting-browser") return;

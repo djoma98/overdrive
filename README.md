@@ -6,6 +6,12 @@ This unofficial fork of [MyLuxy's Overdrive 1.2.0](https://github.com/MyLuxy/ove
 
 Use **Actions → build → your successful run → Artifacts → Overdrive** on your fork. The workflow creates an artifact without publishing a release. The stock release links, screenshots and updater instructions in the upstream reference below describe the original app. Installing one of those builds replaces this edition. The automatic app update check is disabled here, while catalog updates continue. Both editions share the same app data. Finish outstanding transfers before switching and keep a backup. A new preference applies to future catalog selections. Explicitly routed jobs and cloud files keep their provider.
 
+## PS5 system browser
+
+When a download needs a verification page, Overdrive opens the **PS5 system browser**. Complete the check there and return to Overdrive. If the link cannot be confirmed, use the file-link prompt or choose another source. Direct downloads and the TorBox and Debrid-Link choices remain available.
+
+This build removes the in-app browser and the browser selector from Settings. It ignores older browser preferences. No settings reset is needed.
+
 ## Pair your accounts
 
 1. Register a public device app at [Debrid-Link applications](https://debrid-link.com/webapp/account/apps). Give the setup script only the public client ID. It becomes visible in Git and the build. For a manual build, replace the placeholder in the CLIENT constant in app/state/device-login.js with that public ID.
@@ -36,7 +42,7 @@ Older jobs or remote requests without a provider choice use the preferred accoun
 
 Thanks to **[D3ATHLY](https://github.com/D3ATHLY)** and the **[BlackBox contributors](https://github.com/D3ATHLY/blackbox/graphs/contributors)** for maintaining the [BlackBox catalog](https://github.com/D3ATHLY/blackbox). Their work makes the additional mirrors marked **BB** in Overdrive’s source picker possible.
 
-This fork imports release metadata and source links from BlackBox’s [catalog](https://github.com/D3ATHLY/blackbox/tree/main/catalog) and [per-game release records](https://github.com/D3ATHLY/blackbox/tree/main/native/data/releases). Overdrive matches those records to its existing games and filters duplicate links. The integration is maintained independently by this fork.
+This fork imports release metadata and source links from BlackBox’s [catalog](https://github.com/D3ATHLY/blackbox/tree/main/catalog) and [per-game release records](https://github.com/D3ATHLY/blackbox/tree/main/native/data/releases). The build also checks the [catalog update](https://github.com/D3ATHLY/blackbox/tree/catalog) and BlackBox’s live feed, with its [nightly backup](https://github.com/D3ATHLY/blackbox/tree/catalog-backup) as a fallback. Overdrive matches those records to its existing games and filters duplicate links. The integration is maintained independently by this fork.
 
 See the [BlackBox license](https://github.com/D3ATHLY/blackbox/blob/main/LICENSE) and [upstream notices](https://github.com/D3ATHLY/blackbox#license).
 

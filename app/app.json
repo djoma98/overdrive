@@ -12,6 +12,6 @@
   "jsonResourcePacks": {"data/catalog": ["data/releases", "data/pages"]},
   "filesystemAccess": "console",
   "networking": true,
-  "webBrowser": true,
+  "webBrowser": false,
   "timeoutSeconds": 0
 }

@@ -20,7 +20,7 @@ for alias in ('vik1ngfile.site', 'vik1ngf1le.online'):
     HOSTS[alias] = HOSTS['vikingfile.com']
 
 
-def normalize(row, title):
+def normalize(row, title, *, live=False):
     url = row.get('browserUrl') or row.get('url')
     if not isinstance(url, str) or len(url) > 1500 or re.search(r'[\x00-\x20\\]', url):
         return
@@ -59,7 +59,9 @@ def normalize(row, title):
     if not re.fullmatch(r'\d{1,3}(?:\.\d{1,4}){1,3}', version):
         return
     size = row.get('sizeBytes')
-    if type(size) is not int or not 0 < size < 2**50:
+    if live and size is None:
+        pass  # The queue probes the size. Never trust a rounded label as an exact byte count.
+    elif type(size) is not int or not 0 < size < 2**50:
         return
     clean = 'https://' + host + parsed.path
     if flow != 'direct':
@@ -77,7 +79,94 @@ def normalize(row, title):
     return item
 
 
-def generate(archive, root=ROOT):
+def live_item(link, title):
+    if not isinstance(link, dict) or link.get('kind'):
+        return
+    name = link.get('name')
+    if not isinstance(name, str) or re.search(r'[\x00-\x1f]|dlc|patch|update|back\s*port|\bfix\b|part\s*\d+|\bmod\b', name, re.I):
+        return
+    versions = re.findall(r'(?<![\w.])v?(\d{2}\.\d{3}(?:\.\d{3})?)(?![\w.]|\s*[GMKT]i?B\b)', name, re.I)
+    if len(versions) != 1:
+        return
+    row = dict(label=name, url=link.get('url'), version=versions[0], format='binary',
+               filename=title + '.binary', sizeBytes=link.get('sizeBytes'))
+    item = normalize(row, title, live=True)
+    if not item or item['flow'] == 'direct':
+        return
+    item['filename'] = title + '-' + item['id'] + '.binary'
+    item['bbFeed'] = 'live'
+    return item
+
+
+def read_feed(path, backup=False):
+    if Path(path).stat().st_size > 32 * 1024**2:
+        raise ValueError('Feed too large')
+    data = json.loads(Path(path).read_bytes())
+    if backup:
+        data = data['catalog']
+    games = data['games']
+    if not isinstance(games, list) or len(games) < 500 or data.get('count') != len(games):
+        raise ValueError('Incomplete snapshot')
+    records = []
+    for game in games:
+        title = game.get('id')
+        if game.get('category') != 'game' or not re.fullmatch('PPSA[0-9]{5}', str(title)):
+            continue
+        for link in game.get('links') or []:
+            item = live_item(link, title)
+            if item:
+                records.append((title, item))
+    if not records:
+        raise ValueError('No compatible records')
+    return records
+
+
+def mirror_key(url):
+    try:
+        u = urlsplit(url or '')
+        host = (u.hostname or '').removeprefix('www.')
+    except ValueError:
+        return None
+    if host in ('vik1ngfile.site', 'vik1ngf1le.online'):
+        host = 'vikingfile.com'
+    return (host, unquote(u.path).rstrip('/'))
+
+
+def supplement(groups, paths, directory, root):
+    # Read the delta as data only. Never follow a URL from the catalog at build time.
+    try:
+        delta = json.loads((directory / 'delta.json').read_bytes())['releases']
+        for title in paths:
+            for row in delta.get(title) or []:
+                item = normalize(row, title)
+                if item:
+                    groups[title].append(item)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        print('Optional catalog delta unavailable')
+    for name in ('live', 'backup'):
+        try:
+            records = read_feed(directory / (name + '.json'), name == 'backup')
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            print('Skipping unavailable or incomplete BB feed:', name)
+            continue
+        print('Using BB feed:', name)
+        # A link already catalogued under a different regional ID is ambiguous.
+        known = {mirror_key(row.get(k)) for title in paths
+                 for row in json.loads((root / (title + '.json')).read_text())
+                 for k in ('browserUrl', 'url') if row.get(k)}
+        known.update(mirror_key(item['url']) for group in groups.values() for item in group)
+        owners = defaultdict(set)
+        for title, item in records:
+            owners[mirror_key(item['url'])].add(title)
+        for title, item in records:
+            key = mirror_key(item['url'])
+            if title in paths and key not in known and len(owners[key]) == 1:
+                groups[title].append(item)
+        return
+    print('::warning::No live or backup feed available. Using static BlackBox mirrors.')
+
+
+def generate(archive, root=ROOT, directory=None):
     groups = defaultdict(list)
     paths = {p.stem for p in root.glob('PPSA*.json') if re.fullmatch('PPSA[0-9]{5}', p.stem)}
     with zipfile.ZipFile(archive) as z:
@@ -98,6 +187,8 @@ def generate(archive, root=ROOT):
                     if item:
                         groups[title].append(item)
         print('BlackBox revision', z.comment.decode('ascii', 'ignore')[:40])
+    if directory is not None:
+        supplement(groups, paths, directory, root)
     if not groups:
         raise ValueError('No compatible BlackBox records')
     totals = Counter()
@@ -129,4 +220,4 @@ def generate(archive, root=ROOT):
 
 
 if __name__ == '__main__':
-    generate(sys.argv[1])
+    generate(sys.argv[1], directory=Path(sys.argv[2]) if len(sys.argv) > 2 else None)

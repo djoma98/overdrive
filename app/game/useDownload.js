@@ -3,13 +3,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { fractionOf } from '../downloads/useQueue.js';
-import { builtInBrowser } from '../state/browser-mode.js';
 import { BUSY } from '../state/download-queue.js';
 import { downloadQueue } from '../state/downloads.js';
 import { sameRelease } from '../state/release-sets.js';
 
-  // A check opens in the browser chosen in Settings.
-  var browserCall = (id) => builtInBrowser() ? [id, { builtIn: true }] : [id];
+  // Verification pages always open in the PS5 system browser.
   function useDownload(game, release, root2) {
     const matching = (jobs) => jobs.find((item) => item.gameId === game.id && release && ((item.requestedId ?? item.release.id) === release.id || sameRelease(item.release, release))) || null;
     const [job2, setJob] = (0, useState)(() => {
@@ -54,7 +52,7 @@ import { sameRelease } from '../state/release-sets.js';
         else if (job2.state === "paused" || job2.state === "failed") {
           started.current = true;
           queue.resume(job2.id);
-        } else if (job2.state === "awaiting-browser") queue.openBrowser(...browserCall(job2.id));
+        } else if (job2.state === "awaiting-browser") queue.openBrowser(job2.id);
         else if (job2.state === "downloaded") void queue.register(job2.id).catch((failure) => setError(failure.message));
       } catch (failure) {
         setError(failure.message);
@@ -65,7 +63,7 @@ import { sameRelease } from '../state/release-sets.js';
       if (job2.state === "awaiting-browser") {
         started.current = false;
         try {
-          downloadQueue().openBrowser(...browserCall(job2.id));
+          downloadQueue().openBrowser(job2.id);
         } catch (failure) {
           setError(failure.message);
         }
@@ -96,4 +94,4 @@ import { sameRelease } from '../state/release-sets.js';
     };
   }
 
-export { browserCall, useDownload };
+export { useDownload };

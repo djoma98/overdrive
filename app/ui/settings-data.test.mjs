@@ -23,16 +23,9 @@ test('the speed page holds the limit and the connections, each with its own choi
   assert.ok(sideOf('speed', ctx, rows[0], t).rows.some((row) => row.on));
 });
 
-test('the browser for checks sits with the other download settings and says when it counts', () => {
-  assert.ok(GROUPS.find((group) => group.key === 'downloads').items.includes('browser'));
-  const at = (browser, state, detail = '') => ({ ...ctx, values: { ...ctx.values, browser, builtIn: { state, detail } } });
-  const rows = optionsOf('browser', at('console', 'restart'), t);
-  assert.deepEqual(rows.map((row) => row.value), ['builtin', 'console']);
-  assert.equal(rows[selectedIndex('browser', at('console', 'restart'), t)].value, 'console');
-  assert.equal(valueOf('browser', at('builtin', 'ready'), t), 'settings.browser.builtin');
-  assert.equal(sideOf('browser', at('console', 'restart'), rows[0], t).small, 'settings.browserRestart');
-  assert.equal(sideOf('browser', at('builtin', 'ready'), rows[0], t).small, 'settings.browserReady');
-  assert.equal(sideOf('browser', at('builtin', 'failed', 'loader'), rows[0], t).small, 'settings.browserFailed');
+test('system browser is automatic and has no browser setting', () => {
+  assert.ok(!GROUPS.some(group => group.items.includes('browser')));
+  assert.equal(ITEMS.browser, undefined);
 });
 
 test('turning the console off sits with the other download settings', () => {

@@ -29,8 +29,18 @@ jobs:
         run: |
           curl --fail --silent --show-error --location --max-time 120 --retry 2 --max-filesize 67108864 \
             https://codeload.github.com/D3ATHLY/blackbox/zip/refs/heads/main -o "$RUNNER_TEMP/blackbox.zip"
-          python3 tools/blackbox.py "$RUNNER_TEMP/blackbox.zip"
-          BB_REQUIRED=1 node --test app/state/blackbox.test.mjs app/state/catalog-reader.test.mjs
+          feeds=$(mktemp -d)
+          fetch_feed() {
+            curl -fsSL --proto '=https' --max-time 45 --max-filesize 33554432 --retry 1 "$2" -o "$feeds/$1.tmp" &&
+              mv "$feeds/$1.tmp" "$feeds/$1.json"
+          }
+          raw=https://raw.githubusercontent.com/D3ATHLY/blackbox
+          fetch_feed delta "$raw/catalog/catalog-update.json" || echo "Delta unavailable"
+          fetch_feed live https://ps5.blackboxps.workers.dev/api/catalog || echo "Live feed unavailable"
+          fetch_feed backup "$raw/catalog-backup/catalog-backup.json" || echo "Backup unavailable"
+          python3 tools/test_blackbox.py
+          python3 tools/blackbox.py "$RUNNER_TEMP/blackbox.zip" "$feeds"
+          BB_REQUIRED=1 node --test app/state/blackbox.test.mjs app/state/catalog-reader.test.mjs app/state/browser-mode.test.mjs
 
       - name: Install the toolchain
         run: |

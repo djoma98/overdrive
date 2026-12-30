@@ -120,6 +120,30 @@ import { webURL } from './download-sources.js';
     return cut || text;
   }
 
+  // PS5 React exposes Date.now but no Date.parse or Date constructor.
+  // Treat timestamps without a zone as UTC. Bad dates must never hide a download.
+  function addedTime(value) {
+    if (typeof value === "number" || (typeof value === "string" && /^[0-9]{10,13}$/.test(value))) {
+      const stamp = Number(value);
+      return Number.isSafeInteger(stamp) && stamp > 0 ? (stamp < 1e11 ? stamp * 1000 : stamp) : 0;
+    }
+    if (typeof value !== "string") return 0;
+    const m = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d):(\d\d)(?:\.(\d+))?(?:Z|([+-])(\d\d):?(\d\d))?$/i.exec(value.trim());
+    if (!m) return 0;
+    const year = +m[1], month = +m[2], day = +m[3], hour = +m[4], minute = +m[5], second = +m[6];
+    const zh = Number(m[9] || 0), zm = Number(m[10] || 0);
+    const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    const months = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    if (year < 1970 || month < 1 || month > 12 || day < 1 || day > months[month-1] ||
+        hour > 23 || minute > 59 || second > 59 || zh > 23 || zm > 59) return 0;
+    const leaps = y => Math.floor(y/4) - Math.floor(y/100) + Math.floor(y/400);
+    let days = (year-1970)*365 + leaps(year-1) - leaps(1969) + day-1;
+    for (let i = 0; i < month-1; i++) days += months[i];
+    const offset = (m[8] === "-" ? -1 : 1) * (zh*60 + zm);
+    const ms = Number(((m[7] || "") + "000").slice(0,3));
+    return (((days*24 + hour)*60 + minute - offset)*60 + second)*1000 + ms;
+  }
+
   function createTorbox({ http, key, wait = (ms) => new Promise((resolve2) => setTimeout(resolve2, ms)), now = Date.now, timeoutMs = WAIT_MS }) {
     if (!key) throw new Error("TorBox is not set up.");
 
@@ -309,7 +333,7 @@ import { webURL } from './download-sources.js';
       const unavailable = /^(failed|expired|missing|reported missing|error|deleted|uploaderror|downloaderror)/i.test(state);
       const available = !unavailable && row.download_present !== false && ready(row);
       return {kind, id, name: String(row.name || row.filename || id), sizeBytes: Number(row.size) || 0,
-        added: Date.parse(row.created_at) || 0, available,
+        added: addedTime(row.created_at), available,
         state: available ? "Ready" : unavailable ? state : row.download_present === false ? "Unavailable" : state || "Checking"};
     }
 
@@ -326,11 +350,20 @@ import { webURL } from './download-sources.js';
         try { return {kind, items: (await rows(kind, signal)).map(row => entry(kind,row))}; }
         catch (error) {
           if (signal?.aborted || error.name === "AbortError") throw error;
-          return {kind,error};
+          const reason = error instanceof TypeError ? "response processing failed" :
+            /rate limit/i.test(error.message) ? "rate limited" :
+            /rejected the API key/.test(error.message) ? "check account pairing" :
+            /paid plan/.test(error.message) ? "plan restriction" :
+            /invalid/i.test(error.message) ? "unexpected response" : "request failed";
+          return {kind,error,reason};
         }
       }));
-      if (answers.every(a => a.error)) throw answers[0].error;
-      const missing = answers.filter(a => a.error).map(a => a.kind);
+      if (answers.every(a => a.error)) {
+        const first = answers[0];
+        if (first.error instanceof TypeError) throw new Error("TorBox " + first.kind + " list processing failed.");
+        throw first.error;
+      }
+      const missing = answers.filter(a => a.error).map(a => a.kind + " (" + a.reason + ")");
       return {items: ordered(answers.flatMap(a => a.items || [])),
         warning: missing.length ? "Could not load TorBox " + missing.join(", ") + ". Retry to refresh." : ""};
     }

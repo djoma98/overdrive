@@ -174,3 +174,40 @@ test('failed access or a missing download does not appear as an empty success',a
   await assert.rejects(account([["mylist",()=>reply(null,401)]]).client.dashboard(),/rejected/);
   await assert.rejects(account([["myitem",()=>reply({id:3,download_present:false})]]).client.cloudFiles({kind:"web",id:3}),/unavailable/);
 });
+
+test('PS5 clock with only now() supports dashboard, every tab and file lookup',async()=>{
+  const original = globalThis.Date;
+  const kinds = {web:'webdl',torrent:'torrent',usenet:'usenet'};
+  const data = Object.values(kinds).flatMap(download_type => [1,2].map(id => ({
+    ...done,download_type,id,created_at:'2026-12-30T00:00:00.123456+00:00'
+  })));
+  const {client,calls} = account([
+    ['/downloads/mylist', url=>reply(data.filter(row=>!url.includes('&type=') || url.endsWith('='+row.download_type)))],
+    ['/myitem?',()=>reply({...done,id:1,files:[{id:0,name:'sample.zip'}]})]
+  ]);
+  try {
+    globalThis.Date = {now:original.now};
+    for(const kind of ['all','web','torrent','usenet']){
+      const page=await client.dashboard({kind});
+      assert.equal(page.warning,'');
+      assert.equal(page.items.length,kind==='all'?6:2);
+      assert.ok(page.items.every(row=>row.available && row.added===1798588800123));
+      assert.equal((await client.cloudFiles(page.items[0]))[0].id,0);
+    }
+    assert.equal(calls.length,8);
+  } finally { globalThis.Date=original; }
+});
+
+test('PS5 fallback retains Web downloads when other lists are empty and dates differ',async()=>{
+  const original=globalThis.Date;
+  const rows=['2024-03-01T01:00:00+02:00','2024-02-29T23:30:00Z',null,'broken','2025-02-29T10:00:00Z',1709251200,'2024-02-29T22:45:00.3-0100'].map((created_at,id)=>({...done,id,created_at}));
+  const {client}=account([['/webdl/mylist',()=>reply(rows)]]);
+  try {
+    globalThis.Date={now:original.now};
+    const page=await client.dashboard();
+    assert.equal(page.warning,'');
+    assert.deepEqual(page.items.map(item=>item.id),[5,6,1,0,2,3,4]);
+    assert.equal(page.items[1].added,1709250300300);
+    assert.ok(page.items.slice(4).every(x=>x.added===0));
+  } finally { globalThis.Date=original; }
+});

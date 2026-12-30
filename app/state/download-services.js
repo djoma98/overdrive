@@ -1,4 +1,4 @@
-// The services a pasted link or magnet can be handed to (issues #20 and #89): TorBox's API,
+// The services a pasted link or magnet can be handed to (issues #20 and #89): Debrid-Link's API,
 // and a qBittorrent WebUI on the home network. Each needs the user's
 // own credentials, entered once on the console and kept in settings.json beside the speed limit.
 // Nothing here has a default: an empty field means the service is not set up, and the Downloads page
@@ -10,7 +10,7 @@ import { loadList, saveList } from './saved.js';
 
   var SETTINGS = "settings.json";
   var FIELDS = {
-    torbox: "torboxKey",
+    torbox: "torboxKey", debridlink: "debridlinkKey", dlRefresh: "debridlinkRefresh",
     address: "qbittorrentAddress", user: "qbittorrentUser", password: "qbittorrentPassword"
   };
 
@@ -30,7 +30,7 @@ import { loadList, saveList } from './saved.js';
     const settings = loadList(SETTINGS, "settings");
     const text = (key) => typeof settings[key] === "string" ? settings[key] : "";
     return {
-      torbox: text(FIELDS.torbox).trim(),
+      torbox: text(FIELDS.torbox).trim(), debridlink: text(FIELDS.debridlink).trim(), dlRefresh: text(FIELDS.dlRefresh).trim(),
       address: text(FIELDS.address).trim(), user: text(FIELDS.user).trim(), password: text(FIELDS.password)
     };
   }
@@ -67,10 +67,10 @@ import { loadList, saveList } from './saved.js';
     for (const listener of listeners) listener(current);
   }
 
-  /** Saves one service field ("torbox", "address", "user", "password"); null or "" clears it. */
+  /** Saves one service field ("debridlink", "address", "user", "password"); null or "" clears it. */
   function setService(field, value) {
     if (!(field in FIELDS)) throw new Error("Unknown download service field.");
-    setServices({ [field]: value });
+    setServices(field === "debridlink" ? { debridlink: value, dlRefresh: "" } : { [field]: value });
   }
 
   /** A qBittorrent is set up with an address; a user and password only when its WebUI asks. */
@@ -79,8 +79,9 @@ import { loadList, saveList } from './saved.js';
     return { address: current.address, username: current.user, password: current.password };
   }
 
-  function torbox() {
-    return current.torbox || null;
+  export function torbox() { return current.torbox || null; }
+  function debridlink() {
+    return current.debridlink || null;
   }
 
   function useServices() {
@@ -96,4 +97,10 @@ import { loadList, saveList } from './saved.js';
     return state;
   }
 
-export { qbittorrent, serviceAddress, services, setService, setServices, torbox, useServices, reloadServices };
+export { qbittorrent, serviceAddress, services, setService, setServices, debridlink, useServices, reloadServices };
+
+import { tokenRefresher } from './device-login.js';
+export const refreshLogin = tokenRefresher({
+  read: () => { reloadServices(); return services(); },
+  save: setServices
+});

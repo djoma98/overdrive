@@ -2,6 +2,7 @@
 // reconstructed from the esbuild bundle in eboot.bin
 
 import '../assets/Inter-Regular.ttf';
+import { panel } from './glass.js';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { createContext, useContext } from 'react';
 import { useLocale } from '../i18n/index.js';
@@ -24,7 +25,7 @@ import { AnimatePresence, FocusScope, ScrollView, Text, View, motion, useIsFocus
     return /* @__PURE__ */ (0, jsx)(AnimatePresence, { children: open && /* @__PURE__ */ (0, jsx)(
       motion.View,
       {
-        style: left ? { position: "absolute", left: 0, top: "100%", zIndex: 50, marginTop: 9, width: 360, borderRadius: 12, borderWidth: 2, borderColor: "#2a2a2f", backgroundColor: "#17171a", padding: 6, transformOrigin: [0, 0] } : { position: "absolute", right: 0, top: "100%", zIndex: 50, marginTop: 9, width: 360, borderRadius: 12, borderWidth: 2, borderColor: "#2a2a2f", backgroundColor: "#17171a", padding: 6, transformOrigin: [1, 0] },
+        style: left ? { position: "absolute", left: 0, top: "100%", zIndex: 50, marginTop: 9, width: 360, borderRadius: 12, ...panel, padding: 6, transformOrigin: [0, 0] } : { position: "absolute", right: 0, top: "100%", zIndex: 50, marginTop: 9, width: 360, borderRadius: 12, ...panel, padding: 6, transformOrigin: [1, 0] },
         initial: { opacity: 0, y: -6, scale: pop },
         animate: { opacity: 1, y: 0, scale: 1 },
         exit: { opacity: 0, y: -4, transition: { type: "tween", duration: 0.1, ease: "easeIn" } },

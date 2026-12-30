@@ -1,8 +1,13 @@
+import * as glass from '../ui/glass.js';
+import { TorboxFiles } from './TorboxFiles.jsx';
+import { createTorbox } from '../state/torbox.js';
+import { DEBRID, DEBRID_NAMES } from '../state/debrid-hosts.js';
+import { refreshLogin } from "../state/download-services.js";
 // The Downloads page's own section for downloads that do not come from the catalog (issues #107,
-// #89, #20): a torrent through the user's own qBittorrent, links and magnets through TorBox,
+// #89, #20): a torrent through the user's own qBittorrent, links and magnets through Debrid-Link,
 // and a link card that opens either a pasted link or the Archive.org account whose sign-in opens
 // its collections (2026-10-26: the account joined the link card, so the strip keeps three).
-// A file that has to be fetched first (TorBox, qBittorrent) shows it in a dialog with
+// A file that has to be fetched first (Debrid-Link, qBittorrent) shows it in a dialog with
 // Cancel; once the service names the file, it joins the normal queue, on the drive chosen in Settings.
 //
 // The strip scrolls with the list, so it is the screen that places it (useAddDownloads returns it
@@ -20,12 +25,12 @@ import { useArchiveAccount } from '../state/archive-account.js';
 import { useVikingAccount } from '../state/viking-account.js';
 import { cancellation } from '../state/download-sources.js';
 import { addLink, linkInput } from '../state/link-download.js';
-import { createTorbox } from '../state/torbox.js';
+import { createDebridLink } from '../state/debridlink.js';
 import { createQBittorrent } from '../state/qbittorrent.js';
 import { useArchiveSignIn, useVikingSignIn } from './accounts.js';
 import { URLDialog } from './URLDialog.jsx';
 import { PhoneSetup } from './PhoneSetup.jsx';
-import { TorboxFiles } from './TorboxFiles.jsx';
+import { DebridLinkFiles } from './DebridLinkFiles.jsx';
 import { primaryKey } from './DownloadRow.jsx';
 import { Button2 } from '../ui/Button.jsx';
 import { FocusRing } from '../ui/FocusRing.jsx';
@@ -44,11 +49,11 @@ import { FocusScope, Http, Text, View } from '@ps5-react/core';
     }
   }
 
-  var CARD = { width: 430, height: 124, flexDirection: "row", alignItems: "center", gap: 18, borderRadius: 16, paddingHorizontal: 20, backgroundColor: colors.surface };
+  var CARD = { width: 318, height: 124, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 16, paddingHorizontal: 14, ...glass.tile };
   function AddCard({ icon, title, detail, onPress, focusKey, nextFocusDown }) {
     return /* @__PURE__ */ (0, jsxs)(View, {
       focusKey, onPress, nextFocusDown,
-      style: (state) => [CARD, state.focused ? { backgroundColor: colors.surface2 } : null],
+      style: (state) => [CARD, state.focused ? glass.selected : null],
       children: [
         /* @__PURE__ */ (0, jsx)(FocusRing, {}),
         /* @__PURE__ */ (0, jsx)(View, { style: { width: 58, height: 58, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: colors.surface2 }, children: /* @__PURE__ */ (0, jsx)(Icon, { name: icon, size: 30, color: colors.fg }) }),
@@ -71,7 +76,7 @@ import { FocusScope, Http, Text, View } from '@ps5-react/core';
         else onCancel();
         return true;
       },
-      children: /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: "#000000f2" }, children: /* @__PURE__ */ (0, jsxs)(View, { style: { width: 900, gap: 26, borderRadius: 18, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.surface, padding: 44 }, children: [
+      children: /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: "#000000f2" }, children: /* @__PURE__ */ (0, jsxs)(View, { style: { width: 900, gap: 26, borderRadius: 18, ...glass.panel, padding: 44 }, children: [
         /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 31, fontWeight: 600, color: colors.fg, lineHeight: 42 }, children: title }),
         /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, color: error2 ? colors.fg : colors.muted, lineHeight: 32 }, children: error2 || detail }),
         error2 ? null : /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 12 }, children: [
@@ -93,7 +98,7 @@ import { FocusScope, Http, Text, View } from '@ps5-react/core';
         onBack();
         return true;
       },
-      children: /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: "#000000f2" }, children: /* @__PURE__ */ (0, jsxs)(View, { style: { width, gap: 20, borderRadius: 18, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.surface, padding: 44 }, children }) })
+      children: /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: "#000000f2" }, children: /* @__PURE__ */ (0, jsxs)(View, { style: { width, gap: 20, borderRadius: 18, ...glass.panel, padding: 44 }, children }) })
     });
   }
 
@@ -103,7 +108,7 @@ import { FocusScope, Http, Text, View } from '@ps5-react/core';
 
   // The guided setup behind the qBittorrent card: its fields, the first time the card is pressed and
   // whenever the user asks to change them. What is already saved shows as it is; Continue goes on.
-  // TorBox has its own (PhoneSetup.jsx): a QR code, with the typed key beside it.
+  // Debrid-Link has its own (PhoneSetup.jsx): a QR code, with the typed key beside it.
   function SetupDialog({ service, onField, onDone, onCancel }) {
     const t2 = useT();
     const services = useServices();
@@ -115,7 +120,7 @@ import { FocusScope, Http, Text, View } from '@ps5-react/core';
     return /* @__PURE__ */ (0, jsxs)(Dialog, { onBack: onCancel, children: [
       /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 34, fontWeight: 600, color: colors.fg }, children: t2("add.setupTitle", { service: serviceName(t2, service) }) }),
       /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: colors.muted, lineHeight: 30 }, children: t2("add.setupBody") }),
-      // Whoever has no client at all can still send a magnet to TorBox, from its own card.
+      // Whoever has no client at all can still send a magnet to Debrid-Link, from its own card.
       /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: colors.subtle, lineHeight: 28 }, children: t2("add.setupClientHint") }),
       rows.map((row) => /* @__PURE__ */ (0, jsxs)(View, {
         focusKey: `downloads:setup:${row.field}`,
@@ -179,14 +184,14 @@ import { FocusScope, Http, Text, View } from '@ps5-react/core';
             /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, color: account.passwordSet ? colors.fg : colors.subtle, textAlign: "center" }, children: t2(account.passwordSet ? "add.archiveDetail" : "add.archiveSetup") })
           ]
         }),
-        /* @__PURE__ */ (0, jsx)(TorboxTile, { focusKey: "downloads:link:viking", icon: "viking", title: t2("add.viking"), detail: t2(viking.linked ? "add.vikingLinked" : "add.vikingDetail"), onPress: onViking })
+        /* @__PURE__ */ (0, jsx)(ProviderTile, { focusKey: "downloads:link:viking", icon: "viking", title: t2("add.viking"), detail: t2(viking.linked ? "add.vikingLinked" : "add.vikingDetail"), onPress: onViking })
       ] })
     ] });
   }
 
-  // The TorBox card once the account is linked: the files it already holds (TorboxFiles.jsx, issue
+  // The Debrid-Link card once the account is linked: the files it already holds (DebridLinkFiles.jsx, issue
   // #191), or a link for it to fetch. The account itself is changed from here too.
-  function TorboxTile({ focusKey, icon, title, detail, onPress, autoFocus }) {
+  function ProviderTile({ focusKey, icon, title, detail, onPress, autoFocus }) {
     return /* @__PURE__ */ (0, jsxs)(View, {
       focusKey, onPress, autoFocus,
       style: (state) => [{ width: 380, alignItems: "center", gap: 12, borderRadius: 14, paddingVertical: 24, paddingHorizontal: 20, backgroundColor: colors.surface2 }, state.focused ? { backgroundColor: colors.surface3 } : null],
@@ -198,13 +203,13 @@ import { FocusScope, Http, Text, View } from '@ps5-react/core';
       ]
     });
   }
-  function TorboxDialog({ onFiles, onPaste, onChange, onCancel }) {
+  function ProviderDialog({ service, onFiles, onPaste, onChange, onCancel }) {
     const t2 = useT();
     return /* @__PURE__ */ (0, jsxs)(Dialog, { width: 900, onBack: onCancel, children: [
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 34, fontWeight: 600, color: colors.fg }, children: t2("add.torboxName") }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 34, fontWeight: 600, color: colors.fg }, children: DEBRID_NAMES[service] }),
       /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", gap: 14 }, children: [
-        /* @__PURE__ */ (0, jsx)(TorboxTile, { focusKey: "downloads:torbox:files", autoFocus: true, icon: "torbox", title: t2("add.cloud"), detail: t2("add.cloudDetail"), onPress: onFiles }),
-        /* @__PURE__ */ (0, jsx)(TorboxTile, { focusKey: "downloads:torbox:paste", icon: "link", title: t2("add.linkTitle"), detail: t2("add.debridDetail"), onPress: onPaste })
+        /* @__PURE__ */ (0, jsx)(ProviderTile, { focusKey: "downloads:provider:files", autoFocus: true, icon: service, title: t2("add.cloud"), detail: t2("add.cloudDetail", { service: DEBRID_NAMES[service] }), onPress: onFiles }),
+        /* @__PURE__ */ (0, jsx)(ProviderTile, { focusKey: "downloads:provider:paste", icon: "link", title: t2("add.linkTitle"), detail: t2("add.debridDetail", { service: DEBRID_NAMES[service] }), onPress: onPaste })
       ] }),
       /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", gap: 12, paddingTop: 4 }, children: [
         /* @__PURE__ */ (0, jsx)(Button2, { label: t2("add.modify"), icon: "settings", variant: "outline", onPress: onChange }),
@@ -213,10 +218,11 @@ import { FocusScope, Http, Text, View } from '@ps5-react/core';
     ] });
   }
 
-  // The client a route names, built around what is saved for it: TorBox, or the qBittorrent on the
+  // The client a route names, built around what is saved for it: Debrid-Link, or the qBittorrent on the
   // home network.
   function preparer(route, settings) {
     if (route === "torbox") return createTorbox({ http: Http, key: settings.torbox });
+    if (route === "debridlink") return createDebridLink({ refresh: refreshLogin, http: Http, key: settings.debridlink });
     return createQBittorrent({ http: Http, ...qbittorrentSettings() });
   }
 
@@ -235,9 +241,9 @@ import { FocusScope, Http, Text, View } from '@ps5-react/core';
       };
       void (async () => {
         try {
-          const prepared = await preparer(route, settings).prepare(value, { onProgress: progress, signal: cancel.signal });
+          const prepared = await preparer(route, settings).prepare(value, { queueReference: route === "torbox", onProgress: progress, signal: cancel.signal });
           if (!live) return;
-          const id = addLink(downloadQueue(), { ...prepared, title: prepared.filename, root: chosenRoot() });
+          const id = addLink(downloadQueue(), { ...prepared, url: prepared.reference || prepared.url, title: prepared.filename, root: chosenRoot() });
           live = false;
           onAdded(id);
         } catch (error2) {
@@ -338,7 +344,7 @@ import { FocusScope, Http, Text, View } from '@ps5-react/core';
     const viking = useVikingAccount();
     const { focusLater } = useNavActions();
     const [dialog, setDialog] = useState(null);
-    // { kind: "linkChoose" | "link" | "torrent" | "debrid" | "torbox" | "torboxFiles" | "setup" | "ask" | "run" | "field" | "archive" | "archiveField" | "viking", ... }
+    // { kind: "linkChoose" | "link" | "torrent" | "debrid" | "debridlink" | "debridlinkFiles" | "setup" | "ask" | "run" | "field" | "archive" | "archiveField" | "viking", ... }
     // A URL dialog closes itself once its submit returns: a submit that opened the next dialog has
     // already replaced it by then, and this leaves that one alone.
     const closeIf = (kind) => setDialog((current) => current && current.kind === kind ? null : current);
@@ -361,7 +367,7 @@ import { FocusScope, Http, Text, View } from '@ps5-react/core';
       const parsed = linkInput(value);
       if (kind !== "torrent" && kind !== "debrid" && parsed.kind === "magnet") kind = "torrent";
       if (kind === "torrent") {
-        // This card is the client's: a magnet or a .torrent link, fetched by qBittorrent. TorBox's
+        // This card is the client's: a magnet or a .torrent link, fetched by qBittorrent. Debrid-Link's
         // card is its own, and never takes a torrent on this one's behalf.
         const torrent = /\.torrent(?:[?#]|$)/i.test(parsed.value);
         if (parsed.kind !== "magnet" && !torrent) throw new Error(t2("add.magnetOnly"));
@@ -374,8 +380,7 @@ import { FocusScope, Http, Text, View } from '@ps5-react/core';
         return;
       }
       if (kind === "debrid") {
-        // TorBox takes a magnet or a host link; only qBittorrent fetches a .torrent file.
-        if (/\.torrent(?:[?#]|$)/i.test(parsed.value) && parsed.kind !== "magnet") throw new Error(t2("add.torrentLinkNeedsClient"));
+        if (service === "torbox" && /\.torrent(?:[?#]|$)/i.test(parsed.value) && parsed.kind !== "magnet") throw new Error(t2("add.torrentLinkNeedsClient"));
         if (!services[service]) {
           setDialog({ kind: "setup", service, next: { kind: "debrid", service, value: parsed.value } });
           return;
@@ -393,19 +398,18 @@ import { FocusScope, Http, Text, View } from '@ps5-react/core';
       setDialog(services.address ? { kind: "ask", service: "qbittorrent", next: next3 } : { kind: "setup", service: "qbittorrent", next: next3 });
     };
 
-    // The TorBox card: linking the account the first time, then its files or a link.
-    const torboxCard = () => {
-      const next3 = { kind: "torbox", service: "torbox" };
-      setDialog(services.torbox ? next3 : { kind: "setup", service: "torbox", next: next3 });
+    const providerCard = service => {
+      const next = { kind: "provider", service };
+      setDialog(services[service] ? next : { kind: "setup", service, next });
     };
 
     // The fields of a service, opened from its setup.
     const field = (name, from) => {
       const values = {
-        torbox: services.torbox,
+        torbox: services.torbox, debridlink: services.debridlink,
         address: services.address, user: services.user, password: services.password
       };
-      const service = from?.service ?? (name === "torbox" ? name : "qbittorrent");
+      const service = from?.service ?? (DEBRID.includes(name) ? name : "qbittorrent");
       setDialog({ kind: "field", field: name, value: values[name] || "", service, next: from?.next });
     };
 
@@ -426,7 +430,12 @@ import { FocusScope, Http, Text, View } from '@ps5-react/core';
       /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", gap: 14, paddingLeft: 12 }, children: [
         /* @__PURE__ */ (0, jsx)(AddCard, { icon: "link", title: t2("add.link"), detail: t2("add.linkCardDetail"), focusKey: "downloads:add:link", nextFocusDown: down, onPress: () => setDialog({ kind: "linkChoose" }) }),
         /* @__PURE__ */ (0, jsx)(AddCard, { icon: "qbittorrent", title: t2("add.torrent"), detail: services.address ? t2("add.torrentDetail") : t2("add.torrentSetup"), focusKey: "downloads:add:torrent", nextFocusDown: down, onPress: card }),
-        /* @__PURE__ */ (0, jsx)(AddCard, { icon: "torbox", title: t2("add.torboxName"), detail: t2(services.torbox ? "add.debridDetail" : "add.serviceNeeds"), focusKey: "downloads:add:debrid", nextFocusDown: down, onPress: torboxCard })
+        ...DEBRID.map(service => (0, jsx)(AddCard, {
+          icon: service, title: DEBRID_NAMES[service],
+          detail: services[service] ? t2("add.debridDetail", { service: DEBRID_NAMES[service] }) : t2("add.serviceNeeds"),
+          focusKey: service === "torbox" ? "downloads:add:torbox" : "downloads:add:debrid",
+          nextFocusDown: down, onPress: () => providerCard(service)
+        }, service))
       ] })
     ] });
 
@@ -454,7 +463,7 @@ import { FocusScope, Http, Text, View } from '@ps5-react/core';
         onClose: () => closeIf("debrid")
       }) : null,
       dialog && dialog.kind === "field" ? /* @__PURE__ */ (0, jsx)(URLDialog, {
-        title: t2(`add.field.${dialog.field}`), detail: t2(`add.fieldBody.${dialog.field}`), initial: dialog.value, sensitive: !["address", "user"].includes(dialog.field),
+        title: t2(`add.field.${dialog.field}`), detail: t2(`add.fieldBody.${dialog.field}`), initial: ["debridlink", "torbox"].includes(dialog.field) ? "" : dialog.value, secret: ["debridlink", "torbox"].includes(dialog.field), sensitive: !["address", "user"].includes(dialog.field),
         // This dialog's own close already goes back to the setup it came from, saved or not.
         submit: (value) => {
           setService(dialog.field, value);
@@ -462,13 +471,13 @@ import { FocusScope, Http, Text, View } from '@ps5-react/core';
         },
         onClose: () => setDialog({ kind: "setup", service: dialog.service, next: dialog.next })
       }) : null,
-      dialog && dialog.kind === "setup" && dialog.service === "torbox" ? /* @__PURE__ */ (0, jsx)(PhoneSetup, {
+      dialog && dialog.kind === "setup" && DEBRID.includes(dialog.service) ? /* @__PURE__ */ (0, jsx)(PhoneSetup, {
         service: dialog.service,
         onField: (name) => field(name, dialog),
         onDone: () => setupDone(dialog.service, dialog.next),
         onCancel: () => setDialog(null)
       }) : null,
-      dialog && dialog.kind === "setup" && dialog.service !== "torbox" ? /* @__PURE__ */ (0, jsx)(SetupDialog, {
+      dialog && dialog.kind === "setup" && !DEBRID.includes(dialog.service) ? /* @__PURE__ */ (0, jsx)(SetupDialog, {
         service: dialog.service,
         onField: (name) => field(name, dialog),
         onDone: () => setupDone(dialog.service, dialog.next),
@@ -480,18 +489,19 @@ import { FocusScope, Http, Text, View } from '@ps5-react/core';
         onChange: () => setDialog({ kind: "setup", service: dialog.service, next: dialog.next }),
         onCancel: () => setDialog(null)
       }) : null,
-      dialog && dialog.kind === "torbox" ? /* @__PURE__ */ (0, jsx)(TorboxDialog, {
-        onFiles: () => setDialog({ kind: "torboxFiles" }),
-        onPaste: () => setDialog({ kind: "debrid", service: "torbox" }),
-        onChange: () => setDialog({ kind: "setup", service: "torbox", next: { kind: "torbox", service: "torbox" } }),
+      dialog && dialog.kind === "provider" ? /* @__PURE__ */ (0, jsx)(ProviderDialog, {
+        service: dialog.service,
+        onFiles: () => setDialog({ kind: "providerFiles", service: dialog.service }),
+        onPaste: () => setDialog({ kind: "debrid", service: dialog.service }),
+        onChange: () => setDialog({ kind: "setup", service: dialog.service, next: { kind: "provider", service: dialog.service } }),
         onCancel: () => setDialog(null)
       }) : null,
-      dialog && dialog.kind === "torboxFiles" ? /* @__PURE__ */ (0, jsx)(TorboxFiles, {
+      dialog && dialog.kind === "providerFiles" ? /* @__PURE__ */ (0, jsx)(dialog.service === "torbox" ? TorboxFiles : DebridLinkFiles, {
         onAdded: (id) => {
           setDialog(null);
           focusLater(primaryKey(id));
         },
-        onClose: () => setDialog({ kind: "torbox", service: "torbox" })
+        onClose: () => setDialog({ kind: "provider", service: dialog.service })
       }) : null,
       dialog && dialog.kind === "run" ? /* @__PURE__ */ (0, jsx)(RunDialog, {
         route: dialog.route, value: dialog.value,

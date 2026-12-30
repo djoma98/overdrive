@@ -40,6 +40,11 @@ export function createDispatcher({queue,listGames,getGame,editionsOf=game=>[game
       // also for a source the service cannot fetch, which is never explained (DownloadButton.jsx).
       const game=getGame(a.gameId),release=game&&availableReleases(game).find(r=>r.id===a.releaseId);
       if(!game||!release)throw new Error('Source unavailable. Refresh this game.');
+      if(debrid.choicesFor){
+        const choices=await debrid.choicesFor(release);
+        const mode=!choices.length?'off':choices.includes(debrid.mode())?debrid.mode():'ask';
+        return {mode,choices};
+      }
       return {mode:await debrid.serviceFor(release)?debrid.mode():'off'};
     }
     if(method==='downloads.enqueue') {
@@ -55,10 +60,11 @@ export function createDispatcher({queue,listGames,getGame,editionsOf=game=>[game
       const existing=queue.snapshot().find(job=>job.gameId===game.id&&!finished.includes(job.state));
       if(existing)return {id:existing.id};
       const streamMode=a.mode||{overdrive:'here',console:'console'}[pkgMode()];
-      if(a.debrid==='torbox'&&debrid.linked()!=='torbox')throw new Error('TorBox is not linked to this console any more.');
+      const via=['debridlink','torbox'].includes(a.debrid);
+      if(via&&!(debrid.linkedAll?.()||[debrid.linked()]).includes(a.debrid))throw new Error((a.debrid==='torbox'?'TorBox':'Debrid-Link')+' is not linked to this console any more.');
       // Only a PKG can go to the PS5's Downloads, and only when that was answered: a page from before the
-      // question came after TorBox's too sends no answer, and meant Overdrive.
-      const options=a.debrid==='torbox'?{streamMode:asksWhere(release)&&streamMode||'here',debrid:'torbox'}:{streamMode,...(a.debrid==='none'||debridMode()==='off'?{debrid:'none'}:{})};
+      // question came after Debrid-Link's too sends no answer, and meant Overdrive.
+      const options=via?{streamMode:asksWhere(release)&&streamMode||'here',debrid:a.debrid}:{streamMode,...(a.debrid==='none'||debridMode()==='off'?{debrid:'none'}:{})};
       const id=queue.enqueue(game,release,a.root,options);
       if(a.rememberDebrid)debrid.setMode(a.debrid==='none'?'off':a.debrid);
       if(a.remember)setPkgMode(a.mode==='here'?'overdrive':'console');

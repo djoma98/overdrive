@@ -11,27 +11,28 @@ import { services } from './download-services.js';
   /** The saved mode, or "ask" when it names a service that is no longer linked. */
   var activeMode = (mode = debridMode(), saved = services()) => mode === "ask" || mode === "off" || saved[mode] ? mode : "ask";
 
-  /**
-   * The linked service that can fetch this very release, or "" when there is none, it is turned off,
-   * it does not take the release's host or size, or its list cannot be read in a few seconds: the
-   * download is then the normal one, with nothing asked or said.
-   */
-  async function debridFor(release) {
-    const [service] = linkedDebrid();
+  // Query public host lists only. No file link is submitted here.
+  export async function eligibleDebrid(release, linked = linkedDebrid(), mode = activeMode(), lists = hosts, timeout = WAIT) {
     const url = debridURL(release);
-    if (!service || !url || activeMode() === "off") return "";
-    let timer;
-    const late = new Promise((resolve) => {
-      timer = setTimeout(() => resolve(null), WAIT);
-    });
-    try {
-      const answer = await Promise.race([hosts.check(service, url, release.sizeBytes), late]);
-      return answer?.state === "yes" ? service : "";
-    } catch {
-      return "";
-    } finally {
-      clearTimeout(timer);
-    }
+    if (!url || mode === "off") return [];
+    const results = await Promise.all(linked.map(async service => {
+      let timer;
+      try {
+        const late = new Promise(resolve => { timer = setTimeout(() => resolve(null), timeout); });
+        const result = await Promise.race([lists.check(service, url, release.sizeBytes), late]);
+        return result?.state === "yes" ? service : "";
+      } catch {
+        return "";
+      } finally {
+        clearTimeout(timer);
+      }
+    }));
+    return results.filter(Boolean);
   }
 
-export { activeMode, debridFor, linkedDebrid };
+  export function routeFor(choices, mode) {
+    if (!choices.length || mode === "off") return "none";
+    return choices.includes(mode) ? mode : "ask";
+  }
+
+export { activeMode, linkedDebrid };

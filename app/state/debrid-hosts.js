@@ -1,19 +1,19 @@
 // Which file hosts a debrid service can fetch a game from. The list is public: no key is sent.
-// Only TorBox: Real-Debrid and Premiumize support none of the hosts the catalog shows (checked
-// 2026-12-27), so they were taken out of Overdrive in 1.2.0.
 import { webURL } from './download-sources.js';
 
-  var DEBRID_NAMES = { torbox: "TorBox" };
+  var DEBRID_NAMES = { debridlink: "Debrid-Link", torbox: "TorBox" };
   var DEBRID = Object.keys(DEBRID_NAMES);
   var TTL = 10 * 60e3;
   var DOMAIN = /^[a-z0-9][a-z0-9.-]*\.[a-z0-9]+$/;
   var URLS = {
-    torbox: "https://api.torbox.app/v1/api/webdl/hosters"
+    torbox: "https://api.torbox.app/v1/api/webdl/hosters",
+    debridlink: "https://debrid-link.com/api/v2/downloader/hosts"
   };
 
   // Each answer as [{ domains, up, limit }].
   var READ = {
-    torbox: (body) => body.data.map((row) => ({ domains: row.domains, up: row.status === true, limit: row.per_link_size_limit }))
+    torbox: (body) => body.data.map((row) => ({ domains: row.domains, up: row.status === true, limit: row.per_link_size_limit })),
+    debridlink: (body) => body.value.map((row) => ({ domains: row.domains, up: Number(row.status) >= 1, limit: row.per_link_size_limit }))
   };
 
   /** The page a debrid service is given for a release: a split set answers with its first volume's. */

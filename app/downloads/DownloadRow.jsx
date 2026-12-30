@@ -114,7 +114,7 @@ import { Text, View } from '@ps5-react/core';
     // the first row's X landed on the storage block (2026-10-25).
     const vertical = (kind) => ({ nextFocusUp: up?.[kind], nextFocusDown: down?.[kind] });
     const onFocus = () => onFocusRow(job2);
-    // "Via TorBox" leads: the line truncates from the end, and the drive matters least.
+    // "Via Debrid-Link" leads: the line truncates from the end, and the drive matters least.
     const via = clientOf(job2);
     const meta = [via && t2("download.via", { service: via }), shownFormat(job2, release).toUpperCase(), `${release.provider} ${release.version || ""}`.trim(), job2.root].filter(Boolean).join(" \xB7 ");
     const problem = job2.error && explainError(job2.error, Boolean(release.parts));

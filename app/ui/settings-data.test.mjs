@@ -44,19 +44,19 @@ test('turning the console off sits with the other download settings', () => {
   assert.equal(sideOf('poweroff', ctx, rows[0], t).small, 'settings.powerOffSideOn');
 });
 
-test('what TorBox downloads do is on the TorBox page, once it is linked', () => {
-  assert.deepEqual(GROUPS.find((group) => group.key === 'services').items, ['torbox', 'qbittorrent', 'archive', 'viking']);
+test('what Debrid-Link downloads do is on the Debrid-Link page, once it is linked', () => {
+  assert.deepEqual(GROUPS.find((group) => group.key === 'services').items, ['debridlink', 'torbox', 'qbittorrent', 'archive', 'viking']);
   const none = { ...ctx, values: { ...ctx.values, debrid: 'ask' } };
-  assert.ok(optionsOf('torbox', none, t).every((row) => row.value === undefined));
-  assert.equal(valueOf('torbox', none, t), 'add.serviceNeeds');
-  const linked = { ...ctx, values: { ...ctx.values, debrid: 'off', services: { torbox: 'private-1234' } } };
-  const rows = optionsOf('torbox', linked, t);
-  assert.deepEqual(rows.filter((row) => row.of === 'debrid').map((row) => row.value), ['ask', 'off', 'torbox']);
+  assert.ok(optionsOf('debridlink', none, t).every((row) => row.value === undefined));
+  assert.equal(valueOf('debridlink', none, t), 'add.serviceNeeds');
+  const linked = { ...ctx, values: { ...ctx.values, debrid: 'off', services: { debridlink: 'private-1234' } } };
+  const rows = optionsOf('debridlink', linked, t);
+  assert.deepEqual(rows.filter((row) => row.of === 'debrid').map((row) => row.value), ['ask', 'off', 'debridlink']);
   assert.deepEqual(rows.filter((row) => row.heading).map((row) => row.heading), ['settings.account', 'settings.debridMode']);
   assert.equal(currentOf('debrid', linked.values), 'off');
-  assert.equal(selectedIndex('torbox', linked, t), 0);
-  assert.equal(valueOf('torbox', linked, t), '••••1234 · debrid.none.title');
-  assert.equal(sideOf('torbox', linked, rows.find((row) => row.value === 'off'), t).small, 'settings.debridOffDetail');
+  assert.equal(selectedIndex('debridlink', linked, t), 0);
+  assert.equal(valueOf('debridlink', linked, t), '••••1234 · debrid.none.title');
+  assert.equal(sideOf('debridlink', linked, rows.find((row) => row.value === 'off'), t).small, 'settings.debridOffDetail');
 });
 
 test('the Archive.org account is set, signed in and left from its page', () => {
@@ -82,4 +82,16 @@ test('the VikingFile account offers check and unlink only once it is linked', ()
   assert.equal(valueOf('viking', at({ linked: true }), t), 'add.vikingLinked');
   assert.equal(sideOf('viking', at({ linked: true, state: 'in' }), undefined, t).big, 'add.vikingIn');
   assert.equal(sideOf('viking', at({ linked: false, failed: true }), undefined, t).big, 'add.vikingFailed');
+});
+
+test('both linked account pages switch the same default without exposing keys', () => {
+  const services = {debridlink:'private-DL01', torbox:'private-TB01'};
+  const both = {...ctx, values:{...ctx.values, services, debrid:'torbox'}};
+  for (const id of Object.keys(services)) {
+    const rows = optionsOf(id,both,t);
+    assert.deepEqual(rows.filter(row => row.of === 'debrid').map(row=>row.value), ['ask','off','debridlink','torbox']);
+    assert.equal(rows.find(row=>row.phone).phone,id);
+    assert.equal(rows.find(row=>row.unlink).unlink,id);
+    assert.doesNotMatch(valueOf(id,both,t),/private/);
+  }
 });

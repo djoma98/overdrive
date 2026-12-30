@@ -14,7 +14,7 @@ import {pausedSource} from '../../app/state/paused-hosts.js';
 import {asksWhere,preferredRelease} from '../../app/game/sources.js';
 import {pkgMode,setPkgMode} from '../../app/state/pkg-mode.js';
 import {setDebridMode} from '../../app/state/debrid-mode.js';
-import {activeMode,debridFor,linkedDebrid} from '../../app/state/debrid.js';
+import {activeMode,eligibleDebrid,linkedDebrid} from '../../app/state/debrid.js';
 import {debridURL} from '../../app/state/debrid-hosts.js';
 import {powersOff,setPowerOff} from '../../app/state/power-off.js';
 import {t} from '../../app/i18n/core.js';
@@ -42,7 +42,7 @@ const journal=createJournal(store);
 const localJournal=createJournal(store,'local-commands');
 // The app's own rules for a linked debrid service (DownloadButton.jsx).
 const debrid={linked:()=>linkedDebrid()[0]||'',mode:()=>activeMode(),setMode:setDebridMode,supports:release=>Boolean(debridURL(release)),
-  serviceFor:debridFor};
+  linkedAll:linkedDebrid,choicesFor:eligibleDebrid};
 const dispatcher=createDispatcher({queue,listGames:()=>filterGames({filters:NO_FILTERS,query:'',wishlist:[]}),getGame,editionsOf,
   storageRoots,freeBytes,driveName,diskUsage:root=>FileSystem.diskUsage(root),formatsOf:game=>formatIndex[game.id]||[],
   availableReleases:game=>game.releases.filter(release=>!pausedSource(release)),recommended:preferredRelease,asksWhere,pkgMode,setPkgMode,debrid,debridMode:()=>activeMode(),version:VERSION,journal});

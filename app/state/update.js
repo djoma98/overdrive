@@ -61,7 +61,8 @@ import { Archives, Downloads, FileSystem, Http, Platform } from '@ps5-react/core
         try {
           const current = await instance2();
           void current.cleanup();
-          setUpdate(await current.check());
+          // Keep the fork installed. Catalog updates are separate.
+          setUpdate(null);
         } catch (error2) {
           console.log(`overdrive: update check failed: ${error2.message}`);
         }

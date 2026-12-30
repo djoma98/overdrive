@@ -263,10 +263,10 @@ HTTP-date Retry-After is not supported. Each failed range logs its status,
 Content-Range, Content-Length, ETag, encoding and final URL.
 The default concurrency is a starting point, not a measured PS5 optimum.
 
-TorBox CDN targets (`tb-cdn.io`, `tb-cdn.st`, `tb-cdn.cx`, `tb-cdn.earth` and `torbox.app`,
+Debrid-Link hosts (`debrid.link`, `debrid-link.com`, `debrid-link.fr`), legacy CDN targets (`tb-cdn.io`, `tb-cdn.st`, `tb-cdn.cx`, `tb-cdn.earth` and `torbox.app`,
 including subdomains) and the other recognized debrid CDNs have an eight-connection
 cap. Debrid retries honour numeric `Retry-After` up to 300 seconds. Overdrive also
-targets eight connections for converted TorBox jobs when enqueueing, including resumed
+targets eight connections for converted Debrid-Link jobs when enqueueing, including resumed
 jobs and multipart sources. Validate this policy with `python3 tools/test_network_policy.py`.
 
 The FIFO queue accepts eight unconsumed tasks, with **one task active at a time**;

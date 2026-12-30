@@ -135,7 +135,7 @@ import { colors } from '../ui/colors.js';
           {!items ? <View style={{ flexDirection: 'row' }}><Button2 label={t('add.phone.retry')} focusKey="torbox:retry" onPress={load} /></View> : null}
         </View> : null}
         {busy ? <View style={{ alignItems: 'center', paddingVertical: 60 }}><Spinner /></View> : null}
-        {ready && !rows.length ? <Text style={{ ...FONT, paddingHorizontal: 18, paddingVertical: 12, fontSize: 21, color: colors.muted, lineHeight: 30 }}>{t('add.cloudEmpty')}</Text> : null}
+        {ready && !rows.length ? <Text style={{ ...FONT, paddingHorizontal: 18, paddingVertical: 12, fontSize: 21, color: colors.muted, lineHeight: 30 }}>{t('add.cloudEmpty', { service: 'TorBox' })}</Text> : null}
         {ready && opened && isSplit(rows) ? <Text style={{ ...FONT, paddingHorizontal: 18, paddingVertical: 12, fontSize: 20, color: colors.muted, lineHeight: 28 }}>{t('add.cloudSplit')}</Text> : null}
         {ready ? rows.slice(0, SHOWN).map((row) => <Row
           key={opened ? row.id : `${row.kind}:${row.id}`}

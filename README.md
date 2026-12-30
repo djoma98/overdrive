@@ -1,3 +1,41 @@
+# Overdrive · Debrid-Link + TorBox edition
+
+This unofficial fork of [MyLuxy's Overdrive 1.2.0](https://github.com/MyLuxy/overdrive/tree/2c6311ac57a15d1a9ed15577558b1ca894486220) supports Debrid-Link and TorBox together. The layout stays familiar with muted, pre-blurred lighting and translucent panels. There is no live blur pass. The project keeps the original Overdrive name, title ID, catalog, local file handling and qBittorrent option. It adds no firmware patches. Upstream lists firmware through 14.23. Treat 14.42 as unverified.
+
+## Get the right build
+
+Use **Actions → build → your successful run → Artifacts → Overdrive** on your fork. The workflow creates an artifact without publishing a release. The stock release links, screenshots and updater instructions in the upstream reference below describe the original app. Installing one of those builds replaces this edition. The automatic app update check is disabled here, while catalog updates continue. Both editions share the same app data. Finish outstanding transfers before switching and keep a backup. A new preference applies to future catalog selections. Explicitly routed jobs and cloud files keep their provider.
+
+## Pair your accounts
+
+1. Register a public device app at [Debrid-Link applications](https://debrid-link.com/webapp/account/apps). Give the setup script only the public client ID. It becomes visible in Git and the build. For a manual build, replace the placeholder in the CLIENT constant in app/state/device-login.js with that public ID.
+2. Open **Downloads → Debrid-Link**. Scan the QR code or type the PIN at [Debrid-Link](https://debrid-link.com/device) and approve it. The account, downloader and seedbox permission groups are requested. The provider groups write and delete access together. This fork does not delete remote files.
+3. Alternatively, enter your personal API key on the console. Treat it like a password. Avoid remote keyboards for secrets. Tokens and keys are stored in the console's settings.json in plain text. Do not share backups or signed URLs. The app requests a fresh access token on an authentication failure when paired.
+4. Open **Downloads → TorBox** to approve its QR code or enter your personal TorBox key on the console. Each provider has its own credentials and file list. Unlink clears that account locally. Revoke access separately on the provider’s site if needed.
+
+## Switch providers
+
+Open **Settings → Services → Debrid-Link** or **Settings → Services → TorBox** after pairing. Both pages control the same preference.
+
+- **Ask** shows normal download and every eligible linked account. Select a provider on the game screen and optionally remember it.
+- **Debrid-Link** or **TorBox** uses that service when the public host list indicates support. If only the other service qualifies, the console asks before using it.
+- **Normal download** uses the original source. If neither service qualifies, the app also uses the original source.
+- For pasted links, magnets and cloud files, choose either card in Downloads directly. You can alternate without changing the catalog preference.
+
+Older jobs or remote requests without a provider choice use the preferred account when set. In Ask mode they use the sole linked account or go directly when both are linked.
+
+## What to expect
+
+- The console checks linked providers’ public host lists in parallel. These lists cannot guarantee account quotas, availability or plan coverage. Unsupported sources use the normal route. An explicitly chosen provider reports errors instead of silently changing route.
+- Paste a supported host link or magnet from the Debrid-Link card. A pasted magnet starts on the seedbox and the app queues the largest file once ready. Cancel stops the local wait. Remote transfers may continue and count against your quota.
+- **Debrid-Link → Your files** lists ready web downloads and seedbox items, up to 500 of each. Choose an item and a file. The queue requests fresh links by ID. TorBox keeps its original torrent, web and Usenet file support where the plan permits. An expired web link may be regenerated against your quota.
+- The original hosted Overdrive Link webpage is maintained externally and may show only TorBox. Use the console for provider selection. The two provider icons identify their respective accounts. This fork has no affiliation with either provider.
+- To check your setup, pair, restart the app, test a small authorized file, retry after pausing, and unlink. Use HTTPS in your account. Certificate and host verification remain enabled.
+
+## Original project reference
+
+The following documentation belongs to upstream. The fork instructions above take priority.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/readme/logo-dark.svg">
@@ -46,22 +84,6 @@
 <p align="center">
   <img src=".github/readme/browse.jpg" alt="Browse library: 2,105 games with filters, sorting, scores and sizes" width="49.5%">
   <img src=".github/readme/downloads.jpg" alt="Downloads page with the cards to add a download, activity and storage for internal storage and a USB drive" width="49.5%">
-</p>
-
-## TorBox
-
-**Download almost every game in the catalog through [TorBox](https://torbox.app), automatically.** Link
-your account once in **Downloads → TorBox**, then pick a game and press Download: Overdrive sends the
-source to TorBox and downloads the game from there, with no browser check and no links to copy.
-
-- **You choose:** Overdrive asks before each game, or remembers your answer for all of them.
-- **PKGs** can download in Overdrive or in the background on the PS5.
-- **Your own links too:** paste a link or a magnet, or pick a file already in your TorBox account.
-
-TorBox needs a paid plan for the catalog's sources. Your account stays on the console.
-
-<p align="center">
-  <img src=".github/readme/torbox.webp" alt="The TorBox window on the Downloads page: Your files, or Paste a link" width="70%">
 </p>
 
 ## Features

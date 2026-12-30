@@ -1,4 +1,5 @@
-// The setup of TorBox: a QR code first, so the account is linked from the phone in
+import * as glass from '../ui/glass.js';
+// The setup of Debrid-Link: a QR code first, so the account is linked from the phone in
 // a few seconds, and the typed key beside it as before. The code is asked for as the dialog opens and
 // renewed by itself when it runs out; once the player approves it on the phone, the token is saved
 // like a typed key (settings.json, kept through restarts and updates) and the dialog goes on.
@@ -8,7 +9,8 @@ import { jsx, jsxs } from 'react/jsx-runtime';
 import { useEffect, useState } from 'react';
 import { useT } from '../i18n/index.js';
 import { setServices, useServices } from '../state/download-services.js';
-import { Expired, accountOf, createDeviceLogin } from '../state/device-login.js';
+import * as dlLogin from '../state/device-login.js';
+import * as tbLogin from '../state/torbox-login.js';
 import { cancellation } from '../state/download-sources.js';
 import { QRCode } from '../ui/QRCode.jsx';
 import { Button2 } from '../ui/Button.jsx';
@@ -25,6 +27,7 @@ import { FocusScope, Http, Text, View } from '@ps5-react/core';
     (0, useEffect)(() => {
       const cancel = cancellation();
       let live = true, after = null;
+      const { Expired, accountOf, createDeviceLogin } = service === "torbox" ? tbLogin : dlLogin;
       const login = createDeviceLogin({ http: Http, service });
       void (async () => {
         for (;;) {
@@ -32,7 +35,7 @@ import { FocusScope, Http, Text, View } from '@ps5-react/core';
           try {
             session = await login.start({ signal: cancel.signal });
           } catch (error) {
-            console.log(`[device-login] ${service}: no code: ${error.message}`);
+            console.log(`[device-login] ${service}: no code`);
             if (live) setState({ phase: "error", error: error.message });
             return;
           }
@@ -123,7 +126,7 @@ import { FocusScope, Http, Text, View } from '@ps5-react/core';
         onCancel();
         return true;
       },
-      children: /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: "#000000f2" }, children: /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1320, gap: 30, borderRadius: 18, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.surface, padding: 48 }, children: [
+      children: /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: "#000000f2" }, children: /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1320, gap: 30, borderRadius: 18, ...glass.panel, padding: 48 }, children: [
         /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 18 }, children: [
           /* @__PURE__ */ (0, jsx)(Icon, { name: service, size: 44, color: colors.fg }),
           /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 34, fontWeight: 600 }, children: t2("add.setupTitle", { service: name }) })

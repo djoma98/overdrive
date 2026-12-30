@@ -1,3 +1,4 @@
+import { cloudFile as torboxFile } from './torbox-cloud.js';
 // ../pub-game-store/native/state/download-queue.js
 // reconstructed from the esbuild bundle in eboot.bin
 // MODIFIED: an Archive.org refusal fails over or fails as a dead link instead of asking for the browser.
@@ -13,7 +14,7 @@ import { archivePassword } from './archive-password.js';
 import { backgroundConnections, countsRequests, downloadConnections, freshRangeBytes } from './download-connections.js';
 import { BrowserRequired, archiveRefusal, cancellation, createSourceResolver, sourceKind, webURL } from './download-sources.js';
 import { LINK_PREFIX, captureAnchor, linkForLog, otherSourceLink, validateCapturedLink } from './browser-links.js';
-import { cloudFile } from './torbox-cloud.js';
+import { cloudFile } from './debridlink-cloud.js';
 import { createPageCapture } from './page-capture.js';
 import { readJSON } from './read-json.js';
 import { finishedHeaders, inspectHeaders, optionalHeaders } from './archive-headers.js';
@@ -292,18 +293,18 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
     // and cut them, so the console stays awake while the app runs with one.
     const serving = /* @__PURE__ */ new Set();
     // Preserve the tested 1.1.5 throughput policy for both single and multipart downloads.
-    const connectionsFor = (options, viaTorbox) =>
-      Math.min(maxConnections(), background ? backgroundConnections(options, viaTorbox) : downloadConnections(options, viaTorbox));
+    const connectionsFor = (options, viaDebridLink) =>
+      Math.min(maxConnections(), background ? backgroundConnections(options, viaDebridLink) : downloadConnections(options, viaDebridLink));
     // A PKG served to the console's own downloads: what the same download would open inside Overdrive.
-    const servedConnections = (job2, url) => countsRequests({ url }, job2.viaTorbox) ? 1 : job2.options?.archive ? Math.min(maxConnections(), 4) : connectionsFor({ url }, job2.viaTorbox);
-    const torboxSkipNoticed = /* @__PURE__ */ new Set();
-    /** Tells the user once per download why TorBox was passed over, since the host's own speed is far slower. */
-    function announceTorboxSkip(job2, skip) {
-      if (!skip?.host || torboxSkipNoticed.has(job2.id)) return;
-      torboxSkipNoticed.add(job2.id);
+    const servedConnections = (job2, url) => countsRequests({ url }, (job2.viaDebridLink || job2.viaTorbox)) ? 1 : job2.options?.archive ? Math.min(maxConnections(), 4) : connectionsFor({ url }, (job2.viaDebridLink || job2.viaTorbox));
+    const providerSkipNoticed = /* @__PURE__ */ new Set();
+    /** Tells the user once per download why the provider was passed over, since the host's own speed is far slower. */
+    function announceSkip(job2, skip, provider) {
+      if (!skip?.host || providerSkipNoticed.has(job2.id)) return;
+      providerSkipNoticed.add(job2.id);
       const values = { host: skip.host, limit: skip.limitBytes ? formatBytes(skip.limitBytes) : "" };
-      const key = skip.reason === "size" ? skip.limitBytes ? "downloads.notice.torboxLimit" : "downloads.notice.torboxTooBig"
-        : skip.reason === "offline" ? "downloads.notice.torboxOffline" : "downloads.notice.torboxFailed";
+      const key = skip.reason === "size" ? skip.limitBytes ? `downloads.notice.${provider}Limit` : `downloads.notice.${provider}TooBig`
+        : skip.reason === "offline" ? `downloads.notice.${provider}Offline` : `downloads.notice.${provider}Failed`;
       notifications.show(t(key, values), job2.title);
     }
     let jobs = [];
@@ -613,7 +614,8 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
         signal, directURL: job2.directURL,
         catalog: job2.gameId !== "link" && !job2.release.link && !authenticatedArchive,
         debrid: job2.debrid,
-        onTorboxSkip: (skip) => announceTorboxSkip(job2, skip),
+        onDebridLinkSkip: (skip) => announceSkip(job2, skip, "debridlink"),
+        onTorboxSkip: (skip) => announceSkip(job2, skip, "torbox"),
         onProgress(report) {
           const percent = report && Number.isFinite(report.progress)
             ? ` ${Math.round(Math.max(0, Math.min(1, report.progress)) * 100)}%` : "";
@@ -721,7 +723,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
     function reresolve(job2) {
       const source2 = job2.parts ? job2.currentSource : job2.release;
       const sourceJob = job2.parts ? job2.parts[job2.partIndex] : job2;
-      const converted = sourceJob?.viaTorbox;
+      const converted = (sourceJob?.viaDebridLink || sourceJob?.viaTorbox);
       if ((job2.reresolved || 0) >= 2 || !converted && ["direct", "browser", "datanodes", "buzzheavier", "manifest", "unavailable"].includes(sourceKind(source2))) return false;
       job2.reresolved = (job2.reresolved || 0) + 1;
       delete job2.options;
@@ -974,7 +976,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
       // proxy to answer HEAD, so avoid an installation request known to fail.
       const authenticated = Object.keys(link.requestHeaders || {}).length > 0;
       const servable = (helper || typeof packages?.proxy === "function") && link.total;
-      // A host that counts requests (TorBox) would refuse the console's own small ranges half way.
+      // A host that counts requests (Debrid-Link) would refuse the console's own small ranges half way.
       const shapes = authenticated || counted && servable ? [] : [{ name: "as it came", url: link.url }];
       if (servable)
         shapes.push({ name: "through Overdrive", proxied: "url" }, { name: "through Overdrive on 127.0.0.1", proxied: "localUrl" });
@@ -1147,7 +1149,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
       console.log(`[download-queue] ${job2.id}: the host serves it as ${String(link.headers?.["content-type"] || "-").slice(0, 60)}, ${String(link.headers?.["content-disposition"] || "-").slice(0, 90)}`);
       // The install goes to the internal drive: a full one is a refusal that looks like any other.
       console.log(`[download-queue] ${job2.id}: internal drive free ${internalFree()}`);
-      const counted = countsRequests({ url: link.url }, job2.viaTorbox);
+      const counted = countsRequests({ url: link.url }, (job2.viaDebridLink || job2.viaTorbox));
       const readAhead = Boolean(helper && link.total);
       let task = null, accepted = false, taken = null, served;
       if (readAhead) served = await proxyLink(job2, link);
@@ -1226,7 +1228,8 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
       try {
         if (captured) job2.options = captured;
         else {
-          const { viaTorbox, ...resolved } = await sources.resolve(job2.release, sourceOptions(job2, signal));
+          const { viaDebridLink, viaTorbox, ...resolved } = await sources.resolve(job2.release, sourceOptions(job2, signal));
+          job2.viaDebridLink = viaDebridLink === true;
           job2.viaTorbox = viaTorbox === true;
           job2.options = { ...resolved, rejectHtml: true };
         }
@@ -1320,7 +1323,8 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
             if (!job2.release.url && !job2.release.browserUrl) throw new Error("This release has no download URL.");
             // A pasted link may come from a service of the user's own (a qBittorrent's WebUI), whose
             // file is behind its password: the release carries the headers for it (link-download.js).
-            const { viaTorbox, ...resolved } = await sources.resolve(job2.release, sourceOptions(job2, signal));
+            const { viaDebridLink, viaTorbox, ...resolved } = await sources.resolve(job2.release, sourceOptions(job2, signal));
+            job2.viaDebridLink = viaDebridLink === true;
             job2.viaTorbox = viaTorbox === true;
             job2.options = {
               ...resolved,
@@ -1354,7 +1358,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
         active2.transferring = true;
         const rangeBytes = fs.exists(job2.downloadDestination + ".part")
           ? job2.checkpointRangeBytes || job2.options.rangeBytes || 16 * 1024 * 1024
-          : freshRangeBytes(job2.options, job2.viaTorbox);
+          : freshRangeBytes(job2.options, (job2.viaDebridLink || job2.viaTorbox));
         if (job2.options.rangeBytes !== rangeBytes || job2.checkpointRangeBytes !== rangeBytes) {
           job2.options.rangeBytes = job2.checkpointRangeBytes = rangeBytes;
           change();
@@ -1382,7 +1386,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
         // Archive.org's nodes shed parallel ranges when many arrive together (an HTTP 503 reads as
         // "Server is busy"): four connections there, the sixty-four the other hosts take.
         // 1.1.5 test: restore the pre-service host policy, including in the background.
-        const connections = Math.min(maxConnections(), job2.options.archive ? 4 : downloadConnections(transfer, job2.viaTorbox));
+        const connections = Math.min(maxConnections(), job2.options.archive ? 4 : downloadConnections(transfer, (job2.viaDebridLink || job2.viaTorbox)));
         task = downloads.enqueue({ ...transfer, rejectHtml: true, mirrors: void 0, connections, adaptive: true, rangeBytes: job2.options.rangeBytes, destination: job2.downloadDestination, storageRoot: job2.root, recoverCompleted: true });
         active2.task = task;
         const stalled = stallWatch(job2, task);
@@ -1465,9 +1469,9 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
         const retried = job2.state !== "pausing" && !job2.cancelling && browser && active2.transferring && reresolve(job2);
         // A source that fails stays failed: the player picks another (the automatic switch to an
         // "equivalent" source was removed on 2026-10-16 at the user's request).
-        // A file of the player's TorBox account has no page to open: refused with fresh links too, it is gone.
-        const cloudGone = !retried && browser && cloudFile(job2.release.url);
-        if (cloudGone) job2.error = "HTTP 403 from TorBox.";
+        // A file of the player's Debrid-Link account has no page to open: refused with fresh links too, it is gone.
+        const cloudGone = !retried && browser && (cloudFile(job2.release.url) || torboxFile(job2.release.url));
+        if (cloudGone) job2.error = torboxFile(job2.release.url) ? "HTTP 403 from TorBox." : "HTTP 403 from Debrid-Link.";
         if (!retried && job2.state !== "pausing") {
           job2.state = browser && !cloudGone ? "awaiting-browser" : "failed";
           job2.error || (job2.error = job2.adopted && STALE_PARTIAL.test(cause(error2.message)) ? ADOPTED : error2.message);
@@ -1948,7 +1952,8 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
           const source2 = job2.release.parts[index].sources[part.sourceIndex || 0];
           job2.currentSource = source2;
           if (!part.options) {
-            const { viaTorbox, ...resolved } = await sources.resolve(source2, sourceOptions(job2, signal));
+            const { viaDebridLink, viaTorbox, ...resolved } = await sources.resolve(source2, sourceOptions(job2, signal));
+            part.viaDebridLink = viaDebridLink === true;
             part.viaTorbox = viaTorbox === true;
             part.options = { ...resolved, expectedBytes: resolved.expectedBytes || source2.sizeBytes || void 0, sha256: source2.sha256 || void 0 };
             delete job2.directURL;
@@ -1961,7 +1966,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
           active2.transferring = true;
           const rangeBytes = fs.exists(part.destination + ".part")
             ? part.checkpointRangeBytes || part.options.rangeBytes || 32 * 1024 * 1024
-            : freshRangeBytes(part.options, part.viaTorbox);
+            : freshRangeBytes(part.options, (part.viaDebridLink || part.viaTorbox));
           if (part.options.rangeBytes !== rangeBytes || part.checkpointRangeBytes !== rangeBytes) {
             part.options.rangeBytes = part.checkpointRangeBytes = rangeBytes;
             change();
@@ -1970,7 +1975,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
             ...part.options,
             ...part.options.vikingSession && vikingAuth ? { headers: { ...part.options.headers, ...vikingAuth.headersFor(part.options.url) } } : {},
             rejectHtml: true,
-            connections: connectionsFor(part.options, part.viaTorbox),
+            connections: connectionsFor(part.options, (part.viaDebridLink || part.viaTorbox)),
             adaptive: true,
             destination: part.destination,
             storageRoot: job2.root,

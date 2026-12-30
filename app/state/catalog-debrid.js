@@ -4,28 +4,33 @@
 // queued by an older version) keeps the automatic conversion, which falls back to the source.
 import { DEBRID_NAMES, debridURL } from './debrid-hosts.js';
 import { createTorbox } from './torbox.js';
-import { cloudFile } from './torbox-cloud.js';
+import { cloudFile as torboxFile } from './torbox-cloud.js';
+import { createDebridLink } from './debridlink.js';
+import { cloudFile } from './debridlink-cloud.js';
 import { formatBytes } from './size.js';
 import { webURL } from './download-sources.js';
 
-  var VIA = { torbox: "viaTorbox" };
+  var VIA = { torbox: "viaTorbox", debridlink: "viaDebridLink" };
 
-  function createCatalogDebridResolver({ http, getSettings, hosts, automatic, direct, log = (message) => console.log(message),
+  function createCatalogDebridResolver({ http, refresh, getSettings, hosts, automatic, direct, log = (message) => console.log(message),
     clients = {
-      torbox: (settings) => createTorbox({ http, key: settings.torbox })
+      torbox: settings => createTorbox({ http, key: settings.torbox }),
+      debridlink: (settings) => createDebridLink({ http, refresh, key: settings.debridlink })
     } }) {
-    // A file of the player's own TorBox account: a fresh link for it, every time it is asked for.
-    async function fromCloud(file, context) {
+    // A file of the player's own account: a fresh link for it, every time it is asked for.
+    async function fromCloud(file, context, service) {
       const settings = getSettings();
-      if (!settings.torbox) throw new Error("TorBox is not linked to this console any more.");
-      const url = await clients.torbox(settings).link(file, { id: file.fileId }, { signal: context.signal });
+      if (!settings[service]) throw new Error(`${DEBRID_NAMES[service]} is not linked to this console any more.`);
+      const url = await clients[service](settings).link(file, { id: file.fileId }, { signal: context.signal });
       webURL(url);
-      log(`[debrid] ${file.kind} ${file.id} file ${file.fileId}: new link from the TorBox account`);
-      return { url, rejectHtml: true, viaTorbox: true };
+      log(`[debrid] ${file.kind} ${file.id} file ${file.fileId}: new link from ${DEBRID_NAMES[service]}`);
+      return { url, rejectHtml: true, [VIA[service]]: true };
     }
     async function resolve(release, context = {}) {
       const file = cloudFile(release.url);
-      if (file) return fromCloud(file, context);
+      if (file) return fromCloud(file, context, "debridlink");
+      const tb = torboxFile(release.url);
+      if (tb) return fromCloud(tb, context, "torbox");
       const service = context.debrid;
       if (!service || !context.catalog) return automatic.resolve(release, context);
       const url = debridURL(release);

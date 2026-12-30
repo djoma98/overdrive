@@ -6,7 +6,7 @@ register(new URL('./download-queue-test-loader.mjs', import.meta.url), import.me
 const {titleDir, stateDir} = await import('./state-dir.js');
 
 // The console gives a title /download0 for the run and throws it away when the app closes, so
-// settings saved there were gone on the next launch (the TorBox key came back empty). What has
+// settings saved there were gone on the next launch (the Debrid-Link key came back empty). What has
 // to outlive the app goes to the title's folder on the console's disk, where the queue and the
 // image cache already are.
 test('the state lives on the console disk, not in the sandbox', () => {

@@ -12,7 +12,7 @@ SOURCE = r'''
 int main() {
   static_assert(network::max_connections == 64);
   static_assert(network::receive_window == 2 * 1024 * 1024);
-  for (const char* host : {"tb-cdn.io", "node.tb-cdn.io", "node.tb-cdn.st", "nexus.latm.tb-cdn.cx", "nexus.erth.tb-cdn.earth", "cdn.torbox.app"}) {
+  for (const char* host : {"seed20.debrid.link", "dl110-4.debrid.link", "debrid-link.com", "debrid-link.fr", "tb-cdn.io", "node.tb-cdn.io", "node.tb-cdn.st", "nexus.latm.tb-cdn.cx", "nexus.erth.tb-cdn.earth", "cdn.torbox.app"}) {
     const std::string url = std::string("https://") + host + "/file";
     assert(network::connection_limit(url, 64) == 8);
     assert(network::connection_limit(url, 2) == 2);
@@ -24,7 +24,7 @@ int main() {
   assert(network::initial_connections(16, false) == 16);
   assert(network::connection_limit("https://node.premiumize.me/file", 64) == 8);
   assert(network::connection_limit("https://edge.fetchio.cc/file", 64) == 16);
-  for (const char* host : {"tb-cdn.io.evil.example", "nottb-cdn.io", "github.com"})
+  for (const char* host : {"debrid.link.example", "notdebrid.link", "tb-cdn.io.evil.example", "nottb-cdn.io", "github.com"})
     assert(network::connection_limit(std::string("https://") + host + "/file", 64) == 64);
   // A program of this console that is not running is answered at once; any other host, and any file
   // being saved, keeps its tries.

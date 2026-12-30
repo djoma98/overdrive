@@ -31,7 +31,7 @@ import { ShimmerText } from '../ui/ShimmerText.jsx';
 import { Shine } from '../ui/Shine.jsx';
 import { EASE_OUT } from '../ui/ease.js';
 import { pkgMode } from '../state/pkg-mode.js';
-import { activeMode, debridFor, linkedDebrid } from '../state/debrid.js';
+import { activeMode, eligibleDebrid, routeFor, linkedDebrid } from '../state/debrid.js';
 import { DownloadFormats, FileSystem, Platform, Text, View, motion } from '@ps5-react/core';
 
   var WIDTH6 = 272;
@@ -96,19 +96,20 @@ import { DownloadFormats, FileSystem, Platform, Text, View, motion } from '@ps5-
       if (!linkedDebrid().length) return tips(options);
       if (asking.current) return;
       asking.current = true;
-      void debridFor(release).then((service) => {
+      void eligibleDebrid(release).then((choices) => {
+        const route = routeFor(choices, activeMode());
         const normal = { ...options, debrid: "none" };
-        const through = () => {
+        const through = (service) => {
           const chosen = { ...options, debrid: service };
           if (Platform.OS === "ps5" && asksWhere(release)) startNew(chosen);
           else download.advance("here", chosen);
         };
-        if (!service) tips(normal);
-        else if (activeMode() !== "ask") through();
-        else onRequestDialog({ kind: "debrid", game, release, service, submit: (use, close) => {
+        if (route === "none") tips(normal);
+        else if (route !== "ask") through(route);
+        else onRequestDialog({ kind: "debrid", game, release, choices, submit: (use, close) => {
           if (!use) return tips(normal);
           close();
-          through();
+          through(use);
         } });
       }).finally(() => {
         asking.current = false;
@@ -116,7 +117,7 @@ import { DownloadFormats, FileSystem, Platform, Text, View, motion } from '@ps5-
     };
     // Read ahead, so the question is there as soon as Download is pressed.
     (0, useEffect)(() => {
-      if (linkedDebrid().length) void debridFor(release);
+      if (linkedDebrid().length) void eligibleDebrid(release);
     }, [release?.id]);
     const [refused, setRefused] = useState(null);
     const stoppedByInstall = () => {

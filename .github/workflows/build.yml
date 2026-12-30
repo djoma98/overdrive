@@ -1,13 +1,11 @@
 name: build
 
-# Builds run only from Run workflow: a push builds nothing. Each run puts its build in a draft
-# release; publishing that draft creates its tag, and no build runs on tags, so players get the
-# very files that were tested.
+# Manual fork builds upload artifacts without publishing a release.
 on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   ps5:
@@ -15,6 +13,15 @@ jobs:
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Check both debrid providers
+        run: |
+          npm ci --prefix ps5-react --ignore-scripts --no-audit
+          node --test app/state/*debrid*.test.mjs app/state/*torbox*.test.mjs app/state/device-login.test.mjs app/state/download-connections.test.mjs app/ui/settings-data.test.mjs remote/test/*question*.test.mjs
 
       - name: Install the toolchain
         run: |
@@ -81,32 +88,3 @@ jobs:
             update.zip
             ps5-react/dist/PPSA99058.receipt.json
           if-no-files-found: error
-
-      - name: Draft release
-        # Only people with write access see a draft, and the in-app update feed
-        # (releases/latest) never returns one, so a test build reaches nobody else.
-        # The draft is named after app/version.js; building again replaces its files
-        # and moves it to this commit. A version already published is left alone.
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          version=$(sed -n 's/.*var VERSION = "\([^"]*\)".*/\1/p' app/version.js)
-          test -n "$version" || { echo "no VERSION in app/version.js" >&2; exit 1; }
-          tag="v$version"
-          assets="Overdrive.exfat update.zip"
-          draft=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
-            --jq ".[] | select(.tag_name == \"$tag\") | .draft")
-          case "$draft" in
-            "")
-              gh release create "$tag" $assets --draft --target "$GITHUB_SHA" \
-                --title "Overdrive $tag" --notes "Test build of $GITHUB_SHA." ;;
-            true)
-              gh release edit "$tag" --target "$GITHUB_SHA" --notes "Test build of $GITHUB_SHA."
-              gh release upload "$tag" $assets --clobber ;;
-            *)
-              echo "$tag is already published: raise the version in app/version.js" >&2
-              exit 1 ;;
-          esac
-          gh release view "$tag" --json isDraft,tagName,assets \
-            --jq '"\(.tagName) draft=\(.isDraft) " + ([.assets[] | "\(.name) \(.size)"] | join(", "))'

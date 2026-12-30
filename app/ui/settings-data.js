@@ -20,7 +20,7 @@ import { LEVELS } from './haptics.js';
   var GROUPS = [
     { key: "general", title: "settings.group.general", items: ["vibration", "language"] },
     { key: "downloads", title: "settings.group.downloads", items: ["speed", "disk", "pkg", "cleanup", "browser", "poweroff"] },
-    { key: "services", title: "settings.group.services", items: ["torbox", "qbittorrent", "archive", "viking"] }
+    { key: "services", title: "settings.group.services", items: ["debridlink", "torbox", "qbittorrent", "archive", "viking"] }
   ];
 
   // `brand` draws the service's own logo, the same mark the Downloads page puts on its cards.
@@ -34,6 +34,7 @@ import { LEVELS } from './haptics.js';
     browser: { icon: "globe", title: "settings.browser", lead: "settings.browserDetail" },
     poweroff: { icon: "power", title: "settings.powerOff", lead: "settings.powerOffDetail" },
     torbox: { brand: "torbox", title: "add.torboxName", lead: "settings.torboxLead" },
+    debridlink: { brand: "debridlink", title: "add.debridlinkName", lead: "settings.debridlinkLead" },
     qbittorrent: { brand: "qbittorrent", title: "add.qbittorrentName", lead: "settings.qbittorrentLead" },
     archive: { brand: "archive", title: "settings.archive", lead: "settings.archiveDetail" },
     viking: { brand: "viking", title: "add.viking", lead: "add.vikingBody" }
@@ -41,8 +42,8 @@ import { LEVELS } from './haptics.js';
 
   // The services a page opens, and the one whose account is linked from the phone with a QR code
   // (device-login.js); the typed key stays beside it, as on the Downloads page.
-  var SERVICES = ["torbox", "qbittorrent"];
-  var PHONE = ["torbox"];
+  var SERVICES = ["debridlink", "torbox", "qbittorrent"];
+  var PHONE = DEBRID;
   var MODE_DETAIL = { ask: "settings.pkgAskDetail", console: "settings.pkgConsoleDetail", overdrive: "settings.pkgOverdriveDetail" };
 
   function mask(key) {
@@ -161,7 +162,7 @@ import { LEVELS } from './haptics.js';
     // What the service's downloads do, once it is linked: a setting of its own on the same page.
     if (saved && DEBRID.includes(service)) {
       rows[0].heading = t2("settings.account");
-      rows.push(...["ask", "off", service].map((mode, index) => ({
+      rows.push(...["ask", "off", ...DEBRID.filter(id => values.services[id])].map((mode, index) => ({
         key: `debrid:${mode}`, value: mode, of: "debrid", heading: index ? "" : t2("settings.debridMode"),
         label: debridLabel(mode, t2), detail: debridDetail(mode, t2)
       })));

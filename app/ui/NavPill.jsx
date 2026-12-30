@@ -4,6 +4,7 @@
 import { jsx } from 'react/jsx-runtime';
 import { useRef, useState } from 'react';
 import { logical } from './scale.js';
+import { selected } from './glass.js';
 import { motion } from '@ps5-react/core';
 
   var slide2 = { x: { type: "spring", stiffness: 520, damping: 42, mass: 1 }, opacity: { type: "tween", duration: 0.15 } };
@@ -24,7 +25,7 @@ import { motion } from '@ps5-react/core';
     return /* @__PURE__ */ (0, jsx)(
       motion.View,
       {
-        style: [{ position: "absolute", left: 0, top: 18, height: 60, borderRadius: 14999, backgroundColor: "#ffffff1f" }, { width: last.current.width }],
+        style: [{ position: "absolute", left: 0, top: 18, height: 60, borderRadius: 14999, ...selected }, { width: last.current.width }],
         initial: false,
         animate: { x: last.current.x, opacity: item ? 1 : 0 },
         transition: slide2

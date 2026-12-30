@@ -3,7 +3,8 @@
 
 import { jsx, jsxs } from 'react/jsx-runtime';
 import { useEffect } from 'react';
-import { FocusScope, ReleaseImages, View } from '@ps5-react/core';
+import softLight from './assets/soft-light.png';
+import { FocusScope, Image, ReleaseImages, View } from '@ps5-react/core';
 import { BrowsePage } from './browse/BrowsePage.jsx';
 import { FavoritesScreen } from './browse/FavoritesScreen.jsx';
 import { DownloadsScreen } from './downloads/DownloadsScreen.jsx';
@@ -77,6 +78,7 @@ import { games, twins } from './data/catalog.js';
     return (
       // Arabic and Urdu mirror every row and right-align every paragraph from here.
       /* @__PURE__ */ (0, jsxs)(View, { style: [{ width: 1920, height: 1080, backgroundColor: "#000000" }, { direction: rtl ? "rtl" : "ltr" }], children: [
+        (0, jsx)(Image, { source: softLight, pointerEvents: "none", resizeMode: "cover", style: { position: "absolute", top: 0, left: 0, width: 1920, height: 1080 } }),
         /* @__PURE__ */ (0, jsxs)(Header, { children: [
           /* @__PURE__ */ (0, jsx)(BrowseLayer, { shown: onBrowse }),
           keepHomebrew ? /* @__PURE__ */ (0, jsx)(HomebrewLayer, { shown: onHomebrew }) : null,

@@ -408,7 +408,7 @@ test('removing a sent PKG history row leaves the independent helper serving it',
 });
 
 test('headless downloads retain foreground throughput and provider connection caps',async()=>{
-  for (const [url,connections] of [['https://cdn.example/file.bin',64],['https://node.tb-cdn.io/file.bin',8]]) {
+  for (const [url,connections] of [['https://cdn.example/file.bin',64],['https://node.debrid.link/file.bin',8]]) {
     for (const background of [false,true]) {
       const fixture=harness({url,format:'binary',streamMode:'here',background});
       await settled(fixture);
@@ -418,30 +418,30 @@ test('headless downloads retain foreground throughput and provider connection ca
 });
 
 test('the connections chosen in Settings lower what a source gets and never raise it (issue #180)',async()=>{
-  for (const [url,chosen,connections] of [['https://cdn.example/file.bin',8,8],['https://node.tb-cdn.io/file.bin',32,8],['https://node.tb-cdn.io/file.bin',8,8]]) {
+  for (const [url,chosen,connections] of [['https://cdn.example/file.bin',8,8],['https://node.debrid.link/file.bin',32,8],['https://node.debrid.link/file.bin',8,8]]) {
     const fixture=harness({url,format:'binary',streamMode:'here',maxConnections:()=>chosen});
     await settled(fixture);
     assert.equal(fixture.enqueued[0].connections,connections);
   }
 });
 
-test('headless downloads from the TorBox CDN take eight connections', async () => {
-  const fixture = harness({format: 'binary', streamMode: 'here', background: true, url: 'https://download.tb-cdn.io/file.pkg'});
+test('headless downloads from the Debrid-Link CDN take eight connections', async () => {
+  const fixture = harness({format: 'binary', streamMode: 'here', background: true, url: 'https://download.debrid.link/file.pkg'});
   await settled(fixture);
   assert.equal(fixture.enqueued[0].connections, 8);
 });
 
-test('new TorBox CDN downloads request 128 MiB ranges, other hosts 4 MiB', async () => {
-  const torbox = harness({format: 'binary', streamMode: 'here', background: true, url: 'https://download.tb-cdn.io/file.pkg'});
-  await settled(torbox);
-  assert.equal(torbox.enqueued[0].rangeBytes, 128 * 1024 * 1024);
+test('new Debrid-Link CDN downloads request 128 MiB ranges, other hosts 4 MiB', async () => {
+  const debridlink = harness({format: 'binary', streamMode: 'here', background: true, url: 'https://download.debrid.link/file.pkg'});
+  await settled(debridlink);
+  assert.equal(debridlink.enqueued[0].rangeBytes, 128 * 1024 * 1024);
   const other = harness({format: 'binary', streamMode: 'here', background: true});
   await settled(other);
   assert.equal(other.enqueued[0].rangeBytes, 4 * 1024 * 1024);
 });
 
-test('a resumed TorBox download keeps the range size its checkpoint was written with', async () => {
-  const fixture = harness({format: 'binary', streamMode: 'here', background: true, url: 'https://download.tb-cdn.io/file.pkg', part: true});
+test('a resumed Debrid-Link download keeps the range size its checkpoint was written with', async () => {
+  const fixture = harness({format: 'binary', streamMode: 'here', background: true, url: 'https://download.debrid.link/file.pkg', part: true});
   await settled(fixture);
   assert.equal(fixture.enqueued[0].rangeBytes, 16 * 1024 * 1024);
 });
@@ -603,20 +603,20 @@ test('a console that refuses the helper is offered the link itself, and the help
   assert.equal(helper.removed.length, 1);
 });
 
-test('a TorBox PKG reaches the console only through the helper, on one connection: its CDN counts requests', async () => {
+test('a Debrid-Link PKG reaches the console only through the helper, on one connection: its CDN counts requests', async () => {
   const helper = fakeHelper();
-  const fixture = harness({format: 'pkg', helper, url: 'https://store.tb-cdn.io/file.pkg'});
+  const fixture = harness({format: 'pkg', helper, url: 'https://store.debrid.link/file.pkg'});
   await settled(fixture);
   assert.equal(helper.added.length, 1);
   assert.equal(helper.added[0].connections, 1);
   assert.equal(fixture.installs.length, 1);
-  assert.ok(!fixture.installs[0].url.includes('tb-cdn.io'), fixture.installs[0].url);
+  assert.ok(!fixture.installs[0].url.includes('debrid.link'), fixture.installs[0].url);
 });
 
-test('a TorBox PKG the console refuses is never offered as the bare link', async () => {
-  const fixture = harness({format: 'pkg', console: 'refused', helper: fakeHelper(), url: 'https://store.tb-cdn.io/file.pkg'});
+test('a Debrid-Link PKG the console refuses is never offered as the bare link', async () => {
+  const fixture = harness({format: 'pkg', console: 'refused', helper: fakeHelper(), url: 'https://store.debrid.link/file.pkg'});
   await settled(fixture);
-  assert.ok(fixture.installs.filter(item => item.url).every(item => !item.url.includes('tb-cdn.io')));
+  assert.ok(fixture.installs.filter(item => item.url).every(item => !item.url.includes('debrid.link')));
 });
 
 test('a helper that does not start leaves the app serving it, which has to stay open', async () => {

@@ -2,16 +2,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDebridHosts } from './debrid-hosts.js';
 
-// TorBox's own answer, cut down (2026-12-27).
-const LIST = JSON.stringify({ data: [
+// Synthetic host list with optional size hints.
+const LIST = JSON.stringify({ value: [
   { domains: ['vikingfile.com', 'vik1ngfile.site'], status: true, per_link_size_limit: 107374182400 },
   { domains: ['akirabox.to', 'akirabox.com'], status: true, per_link_size_limit: 21474836480 },
   { domains: ['down.example'], status: false, per_link_size_limit: 0 }
 ] });
 const hosts = (answer = { status: 200, text: async () => LIST }) => createDebridHosts({ http: { request: async () => answer } });
-const state = async (url, size, answer) => (await hosts(answer).check('torbox', url, size)).state;
+const state = async (url, size, answer) => (await hosts(answer).check('debridlink', url, size)).state;
 
-test('only a source on a working host and within its limit is offered to TorBox', async () => {
+test('only a source on a working host and within its limit is offered to Debrid-Link', async () => {
   assert.equal(await state('https://vikingfile.com/f/x', 60e9), 'yes');
   assert.equal(await state('https://akirabox.com/x', 10e9), 'yes');
   assert.equal(await state('https://akirabox.com/x', 60e9), 'size');

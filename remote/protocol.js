@@ -34,8 +34,8 @@ export function command(value) {
     // Where a PKG downloads: in Overdrive, or in the background through the PS5's own Downloads.
     if(a.mode!==undefined&&!['here','console'].includes(a.mode))throw new Error('Choose where to download it.');
     if(a.remember!==undefined&&(typeof a.remember!=='boolean'||!a.mode))throw new Error('Choose where to download it.');
-    // Whether TorBox fetches it, when the console has it linked.
-    if(a.debrid!==undefined&&!['none','torbox'].includes(a.debrid))throw new Error('Choose how to download it.');
+    // Whether Debrid-Link fetches it, when the console has it linked.
+    if(a.debrid!==undefined&&!['none','debridlink','torbox'].includes(a.debrid))throw new Error('Choose how to download it.');
     if(a.rememberDebrid!==undefined&&(typeof a.rememberDebrid!=='boolean'||!a.debrid))throw new Error('Choose how to download it.');
     return {method:value.method,args:{gameId:a.gameId,releaseId:a.releaseId,root:a.root,...(a.debrid?{debrid:a.debrid}:{}),...(a.rememberDebrid?{rememberDebrid:true}:{}),...(a.mode?{mode:a.mode}:{}),...(a.remember?{remember:true}:{}),...(a.platform?{platform:a.platform}:{}),...(a.listingId?{listingId:a.listingId}:{})}};
   }

@@ -4,7 +4,7 @@
 // /download0, which FileSystem.dataDir names, is the title's sandbox. The console creates it for
 // the run and throws it away when the app closes: app.log shows `data=/mnt/sandbox/<title>/download0`,
 // and that folder is empty again once Overdrive is gone. A settings.json written there is written
-// successfully and then lost, which is why the TorBox key had to be entered again after every
+// successfully and then lost, which is why the Debrid-Link key had to be entered again after every
 // restart, with an empty key reaching the API as AUTH_ERROR.
 //
 // The title's folder on the console's disk is durable and already holds the queue and the image

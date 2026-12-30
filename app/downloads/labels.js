@@ -39,6 +39,7 @@ import { COMPLETE } from '../state/download-queue.js';
   var clientOf = (job2) => {
     const source = job2?.parts ? job2.parts[job2.partIndex] : job2;
     if (source?.viaTorbox) return "TorBox";
+    if (source?.viaDebridLink) return "Debrid-Link";
     return "";
   };
 

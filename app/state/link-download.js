@@ -1,5 +1,5 @@
 // A download that starts from a link the user pasted (issue #107), not from the catalog: a direct
-// file, a host page the app already resolves, or a file another service prepared (TorBox, a
+// file, a host page the app already resolves, or a file another service prepared (Debrid-Link, a
 // qBittorrent on the home network). The link becomes a game and a release the queue accepts as any
 // other, so it queues, pauses, resumes, installs and deletes like a catalog download.
 //

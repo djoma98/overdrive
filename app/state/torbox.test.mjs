@@ -52,6 +52,10 @@ test('a magnet is added, waited for, and its largest file is linked', async () =
   assert.equal(new URLSearchParams(http.calls[0].options.body).get('magnet'), MAGNET);
   assert.match(http.calls.at(-1).url, /torrent_id=42&file_id=2$/);
   assert.equal(http.calls[0].options.headers.Authorization, 'Bearer test-key');
+  const queued = await keyed(http).prepare(MAGNET, {queueReference:true});
+  assert.equal(queued.reference, 'https://api.torbox.app/v1/api/torrents/requestdl?torrent_id=42&file_id=2');
+  assert.equal(queued.url, undefined);
+  assert.doesNotMatch(JSON.stringify(queued), /test-key/);
 });
 
 test('a link is a web download, and its id answers the same way', async () => {

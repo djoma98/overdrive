@@ -8,10 +8,12 @@ import { driveName, driveShortName } from './drive-names.js';
 import { createDownloadQueue } from './download-queue.js';
 import { createSourceResolver } from './download-sources.js';
 import { createCatalogTorboxResolver } from './catalog-torbox.js';
+import { activeMode, linkedDebrid } from './debrid.js';
+import { createCatalogDebridLinkResolver } from './catalog-debridlink.js';
 import { createCatalogDebridResolver } from './catalog-debrid.js';
 import { createDebridHosts } from './debrid-hosts.js';
 import { connectionLimit } from './connection-limit.js';
-import { torbox, services } from './download-services.js';
+import { refreshLogin, debridlink, torbox, services } from './download-services.js';
 import { createMockDownloadQueue } from './mock-download-queue.js';
 import { consoleRoots } from './roots.js';
 import { createShadowMountProbe } from './shadowmount.js';
@@ -25,9 +27,22 @@ import { serviceAvailable,serviceClient,createServiceQueue } from './remote-serv
   var stateDir = Platform.OS === "ps5" ? `${titleDir()}/queue` : void 0;
   // The way the player chose for each download, over the automatic conversion of a job with no choice.
   var debridSources = (direct) => createCatalogDebridResolver({
-    http: Http, getSettings: services, hosts: createDebridHosts({ http: Http }), direct,
-    automatic: createCatalogTorboxResolver({ http: Http, getKey: torbox, fallback: direct })
+    http: Http, refresh: refreshLogin, getSettings: services, hosts: createDebridHosts({ http: Http }), direct,
+    automatic: automaticSources(direct)
   });
+
+  function automaticSources(direct) {
+    const sources = {
+      torbox: createCatalogTorboxResolver({ http: Http, getKey: torbox, fallback: direct }),
+      debridlink: createCatalogDebridLinkResolver({ http: Http, refresh: refreshLogin, getKey: debridlink, fallback: direct })
+    };
+    return { resolve(release, context) {
+      const mode = activeMode();
+      const linked = linkedDebrid();
+      const id = mode === "ask" && linked.length === 1 ? linked[0] : mode;
+      return (sources[id] || direct).resolve(release, context);
+    } };
+  }
   var downloadQueue = () => instance ?? (instance = serviceAvailable() ? createServiceQueue(serviceClient()) : mocked() ? createMockDownloadQueue() : createDownloadQueue({
     fs: FileSystem,
     archives: Archives,

@@ -690,7 +690,7 @@ bool torbox_cdn(const std::string& url) {
 }
 
 bool debrid_cdn(const std::string& url) {
-  static const char* const domains[] = {"real-debrid.com", "premiumize.me"};
+  static const char* const domains[] = {"debrid.link", "debrid-link.com", "debrid-link.fr", "real-debrid.com", "premiumize.me"};
   return torbox_cdn(url) || host_in(url, domains);
 }
 

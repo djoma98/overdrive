@@ -1,3 +1,4 @@
+import * as glass from '../ui/glass.js';
 // Settings, rebuilt as the PS5's own settings are: every entry a tile that shows its value, and
 // pressing it opens that setting's page — its choices on the left, what the focused choice does on
 // the right. The order is General first, then the Downloads settings, then the linked services.
@@ -106,7 +107,7 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
     return /* @__PURE__ */ (0, jsx)(View, {
       focusKey: `settings:tile:${id}`,
       onPress,
-      style: (state) => [{ position: "relative", width: TILE_W, height: 128, flexDirection: "row", alignItems: "center", gap: 26, borderRadius: 20, paddingLeft: 26, paddingRight: 34, backgroundColor: colors.surface }, state.focused ? { backgroundColor: colors.surface2 } : null],
+      style: (state) => [{ position: "relative", width: TILE_W, height: 128, flexDirection: "row", alignItems: "center", gap: 26, borderRadius: 20, paddingLeft: 26, paddingRight: 34, ...glass.tile }, state.focused ? glass.selected : null],
       children: /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
         /* @__PURE__ */ (0, jsx)(FocusRing, { round: "lg" }),
         /* @__PURE__ */ (0, jsx)(View, { style: { width: 76, height: 76, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: focused ? colors.surface3 : colors.surface2 }, children: item.brand
@@ -151,7 +152,7 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
       focusKey: `settings:option:${id}:${index}`,
       onPress,
       onFocus,
-      style: [{ position: "relative", minHeight: 88, flexDirection: "row", alignItems: "center", gap: 22, borderRadius: 18, paddingVertical: 18, paddingHorizontal: 28, backgroundColor: focused ? colors.surface2 : colors.surface }],
+      style: [{ position: "relative", minHeight: 88, flexDirection: "row", alignItems: "center", gap: 22, borderRadius: 18, paddingVertical: 18, paddingHorizontal: 28, ...(focused ? glass.selected : glass.tile) }],
       children: [
         /* @__PURE__ */ (0, jsx)(FocusRing, { round: "lg" }),
         row.action
@@ -191,7 +192,7 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
   // the 980 left column and the 72 between them, so its lines know where to wrap.
   var SIDE_W = 1920 - PAGE_PAD * 2 - 980 - 72;
   function Side({ data, t2 }) {
-    return /* @__PURE__ */ (0, jsxs)(View, { style: { width: SIDE_W, borderRadius: 26, backgroundColor: colors.surface, paddingVertical: 44, paddingHorizontal: 48, gap: 26 }, children: [
+    return /* @__PURE__ */ (0, jsxs)(View, { style: { width: SIDE_W, borderRadius: 26, ...glass.panel, paddingVertical: 44, paddingHorizontal: 48, gap: 26 }, children: [
       data.eyebrow ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, fontWeight: 600, letterSpacing: 2.4, color: colors.subtle }, children: data.eyebrow }) : null,
       data.sample ? /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 6 }, children: [
         /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 60, fontWeight: 600, color: colors.fg, letterSpacing: -1.4, writingDirection: data.rtl ? "rtl" : "ltr", textAlign: data.rtl ? "right" : "left" }, children: data.sample.title }),
@@ -366,7 +367,7 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
       dialog && dialog.type === "field" ? /* @__PURE__ */ (0, jsx)(URLDialog, {
         title: t2(`add.field.${dialog.field}`),
         detail: t2(`add.fieldBody.${dialog.field}`),
-        initial: dialog.value,
+        initial: ["debridlink", "torbox"].includes(dialog.field) ? "" : dialog.value, secret: ["debridlink", "torbox"].includes(dialog.field),
         sensitive: !["address", "user"].includes(dialog.field),
         submit: (value) => setService(dialog.field, value),
         onClose: () => closeDialog(dialog.index)
@@ -384,6 +385,7 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
         service: dialog.service,
         t2,
         onConfirm: () => {
+          if (values.debrid === dialog.service) setDebridMode("ask");
           setService(dialog.service, "");
           // The unlink row is gone with the key, and so are the rows under it.
           closeDialog(Math.max(0, dialog.index - 1));

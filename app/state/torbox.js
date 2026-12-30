@@ -6,7 +6,7 @@
 // anywhere else. Every call answers { success, error, detail, data }; only data is returned.
 
 import { linkInput } from './link-download.js';
-import { CLOUD } from './torbox-cloud.js';
+import { CLOUD, cloudURL } from './torbox-cloud.js';
 import { webURL } from './download-sources.js';
 
   var API = "https://api.torbox.app";
@@ -125,7 +125,7 @@ import { webURL } from './download-sources.js';
 
     async function call(path, { method = "GET", form, signal, maxBytes = 1024 * 1024 } = {}) {
       const response = await http.request(API + path, {
-        method,
+        method, followRedirects: false,
         signal,
         maxBytes,
         headers: {
@@ -142,11 +142,10 @@ import { webURL } from './download-sources.js';
         json = JSON.parse(text);
       } catch {
       }
-      // The reason a link is refused is in the body, and nowhere else: a torrent or a web download
-      // that fails says only "Conversion failed" to the user (catalog-torbox.js). Log the endpoint
-      // without its query (requestdl carries the key there) and the body without the key in it.
-      if (!response.ok || json?.success === false)
-        console.log(`[torbox] ${path.split("?")[0]}: HTTP ${response.status} ${String(text).split(key).join("***").slice(0, 300)}`);
+      if (!response.ok || json?.success === false) {
+        const reason = ["UNSUPPORTED_SITE", "PLAN_RESTRICTED", "DOWNLOAD_NOT_FOUND", "TOO_MANY_REQUESTS"].includes(json?.error) ? json.error : "REQUEST_FAILED";
+        console.log(`[torbox] ${path.split("?")[0]}: HTTP ${response.status} ${reason}`);
+      }
       // Whatever the body says, these two are the key — unless the plan is the one refusing it.
       if (response.status === 401 || response.status === 403)
         throw new Error(planRestricted(json) ? message(json, response.status)
@@ -273,14 +272,14 @@ import { webURL } from './download-sources.js';
     }
 
     /** Hands the input to TorBox and waits for the file; resolves to what addLink() needs. */
-    async function prepare(input, { onProgress, signal } = {}) {
+    async function prepare(input, { onProgress, signal, queueReference = false } = {}) {
       const created = await added(input, { signal });
       console.log(`[torbox] added ${created.kind} ${created.id}; waiting for the file`);
       const item = await fetched(created, { onProgress, signal });
       const file = pickFile(item.files);
+      if (queueReference) return { reference: cloudURL(created, file), filename: baseName(file.short_name || file.name), sizeBytes: Number(file.size) || 0 };
       const url = await link(created, file, { signal });
       const filename = baseName(file.short_name || file.name);
-      console.log(`[torbox] ${created.kind} ${created.id}: ${filename} ready`);
       return { url, filename, sizeBytes: Number(file.size) || 0 };
     }
 

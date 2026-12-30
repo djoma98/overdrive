@@ -85,11 +85,15 @@ import { px } from './scale.js';
   };
   var MIRRORED = { chevronLeft: "chevronRight", chevronRight: "chevronLeft", arrowLeft: "arrowRight" };
   // The download services' own marks (issues #89, #20): filled shapes in their own colours, as their
-  // owners draw them, rather than the outline set above. TorBox's is torbox.app's own logo
-  // (torbox.app/assets/logo-bb7a9579.svg); the torrent one is qBittorrent's, the client the
-  // torrent card sets up (qBittorrent's src/icons/qbittorrent-tray.svg, its gradient as one
-  // colour). Both are drawn at `size`, in the box that fits their proportions.
+  // owners draw them. Debrid-Link mark based on its official touch icon.
   var BRANDS = {
+    debridlink: {
+      viewBox: "0 0 180 180",
+      paths: [
+        { d: "M14 0H166Q180 0 180 14V166Q180 180 166 180H14Q0 180 0 166V14Q0 0 14 0Z", fill: "#004e68" },
+        { d: "M28 57H58Q87 57 87 90Q87 124 58 124H28V83H41V108H58Q74 108 74 90Q74 73 58 73H28Z M93 57H106V101Q106 109 114 109H153V124H111Q93 124 93 106Z", fill: "#f8fafc" }
+      ]
+    },
     torbox: {
       viewBox: "367 308 766 884",
       paths: [

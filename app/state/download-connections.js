@@ -1,11 +1,11 @@
 import { webURL } from './download-sources.js';
 
-const TORBOX = ['tb-cdn.io', 'tb-cdn.st', 'tb-cdn.cx', 'tb-cdn.earth', 'torbox.app'];
+const DEBRID = ['tb-cdn.io', 'tb-cdn.st', 'tb-cdn.cx', 'tb-cdn.earth', 'torbox.app', 'debrid.link', 'debrid-link.com', 'debrid-link.fr'];
 
 /** A new download's range size; a resumed one keeps the size its checkpoint was written with. */
 const RANGE_BYTES = 4 * 1024 * 1024;
-/** TorBox's CDN answers HTTP 429 with a five-minute Retry-After after about 550 to 780 requests, so it gets few large ranges. */
-const TORBOX_RANGE_BYTES = 128 * 1024 * 1024;
+/** Start conservatively and avoid excessive small requests. */
+const DEBRID_RANGE_BYTES = 128 * 1024 * 1024;
 
 function onDomain(options, domains) {
   try {
@@ -16,24 +16,24 @@ function onDomain(options, domains) {
   }
 }
 
-// TorBox's CDN refuses a client that asks too much of it: eight is a cautious choice, not a known limit.
-function downloadConnections(options, viaTorbox = false) {
-  return viaTorbox || onDomain(options, TORBOX) ? 8 : 64;
+// Eight connections is a conservative starting point for this build.
+function downloadConnections(options, viaDebrid = false) {
+  return viaDebrid || onDomain(options, DEBRID) ? 8 : 64;
 }
 
 // What the package server opens for the console's own download: a host that counts requests is read as
 // one long request (pkg_proxy.cpp, stream_loop).
-function countsRequests(options, viaTorbox = false) {
-  return viaTorbox || onDomain(options, TORBOX);
+function countsRequests(options, viaDebrid = false) {
+  return viaDebrid || onDomain(options, DEBRID);
 }
 
 // 1.1.5 keeps the foreground provider policy while the service runs in the background.
-function backgroundConnections(options, viaTorbox = false) {
-  return downloadConnections(options, viaTorbox);
+function backgroundConnections(options, viaDebrid = false) {
+  return downloadConnections(options, viaDebrid);
 }
 
-function freshRangeBytes(options, viaTorbox = false) {
-  return viaTorbox || onDomain(options, TORBOX) ? TORBOX_RANGE_BYTES : RANGE_BYTES;
+function freshRangeBytes(options, viaDebrid = false) {
+  return viaDebrid || onDomain(options, DEBRID) ? DEBRID_RANGE_BYTES : RANGE_BYTES;
 }
 
 export { backgroundConnections, countsRequests, downloadConnections, freshRangeBytes };

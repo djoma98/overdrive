@@ -8,11 +8,11 @@ const { createDebridHosts, debridURL } = await import('./debrid-hosts.js');
 
 // The services as they answer over HTTP: the real clients and the real queue run against them.
 const LISTS = {
-  'https://api.torbox.app/v1/api/webdl/hosters': { success: true, data: [
+  'https://debrid-link.com/api/v2/downloader/hosts': { success: true, value: [
     { domains: ['vikingfile.com'], status: true, per_link_size_limit: 1000 }, { domains: ['akirabox.com'], status: false }] },
 };
 const PAGE = 'https://vikingfile.com/f/abc';
-const CDN = 'https://store.tb-cdn.st/game.pkg';
+const CDN = 'https://store.debrid.link/game.pkg';
 
 function world({ plan = 'paid', states = [{ download_present: true, download_finished: true }], outage = 0 } = {}) {
   const calls = [], files = new Map(), transport = [], notices = [], log = [];
@@ -21,23 +21,23 @@ function world({ plan = 'paid', states = [{ download_present: true, download_fin
   const http = { async request(url, options = {}) {
     calls.push({ url, body: options.body, key: options.headers?.Authorization });
     if (LISTS[url]) return answer(LISTS[url]);
-    if (url.endsWith('/createwebdownload')) return plan === 'free'
-      ? answer({ success: false, error: 'PLAN_RESTRICTED_FEATURE', detail: 'Not available on your plan.' }, 403)
-      : answer({ success: true, data: { webdownload_id: 7 } });
-    if (url.includes('/webdl/mylist')) {
-      if (outage-- > 0) return answer({ success: false }, 502);
-      const state = states[Math.min(polls++, states.length - 1)];
-      return answer({ success: true, data: { id: 7, size: 900, files: [{ id: 3, size: 900, short_name: 'game.pkg' }], ...state } });
+    if (url.endsWith('/downloader/add') || url.includes('/downloader/list')) {
+      const list=url.includes('/list');
+      if(plan==='free') return answer({success:false,error:'premium'},403);
+      if(list && outage-->0) return answer({success:false},502);
+      const state=states[Math.min(polls++,states.length-1)];
+      if(state.download_state==='failed')return answer({success:false},400);
+      const row={id:'web7', isProcessing:!state.download_present,downloadUrl:CDN,name:'game.pkg'};
+      return answer({success:true,value:list?[row]:row});
     }
-    if (url.includes('/webdl/requestdl')) return answer({ success: true, data: CDN });
     throw new Error('Unexpected request: ' + url);
   } };
-  const settings = { torbox: 'tb-key' };
+  const settings = { debridlink: 'tb-key' };
   const direct = { resolve: async (release) => ({ url: release.url }) };
   const automatic = { resolve: async () => ({ url: 'https://automatic.example/game.pkg' }) };
-  const { createTorbox } = world;
+  const { createDebridLink } = world;
   const sources = createCatalogDebridResolver({ http, getSettings: () => settings, hosts: createDebridHosts({ http }), automatic, direct, log: line => log.push(line),
-    ...createTorbox ? { clients: { torbox: () => createTorbox({ http, key: settings.torbox, wait: async () => {} }) } } : {} });
+    ...createDebridLink ? { clients: { debridlink: () => createDebridLink({ http, key: settings.debridlink, wait: async () => {} }) } } : {} });
   const queue = createDownloadQueue({
     fs: { exists: path => files.has(path) || path === '/data', stat: path => path === '/data' ? { isDirectory: true, device: 1, inode: 1, modified: 0 } : files.has(path) ? { isFile: true, size: 900, modified: 0 } : null,
       diskUsage: () => ({ free: 1024 ** 4 }), mkdir() {}, writeFile: (path, data) => files.set(path, data), readFile: path => files.get(path) ?? '',
@@ -60,25 +60,25 @@ function world({ plan = 'paid', states = [{ download_present: true, download_fin
   };
   return { calls, transport, notices, log, settings, start, settled, queue };
 }
-world.createTorbox = (await import('./torbox.js')).createTorbox;
+world.createDebridLink = (await import('./debridlink.js')).createDebridLink;
 
 test('the picked service gets the host page and its link is what downloads, with no browser', async () => {
   const w = world();
-  w.start('torbox');
+  w.start('debridlink');
   const job = await w.settled();
   assert.equal(job.state, 'downloaded', job.error);
-  assert.equal(w.calls.find(call => call.url.endsWith('/createwebdownload')).body, 'link=' + encodeURIComponent(PAGE));
+  assert.equal(w.calls.find(call => call.url.endsWith('/downloader/add')).body, JSON.stringify({url:PAGE}));
   assert.equal(w.transport[0].url, CDN);
   assert.equal(w.transport[0].expectedBytes, 900);
-  assert.equal(job.viaTorbox, true);
-  assert.equal(job.debrid, 'torbox');
+  assert.equal(job.viaDebridLink, true);
+  assert.equal(job.debrid, 'debridlink');
 });
 
 test('Real-Debrid and Premiumize are never offered for a game, nor asked for one', async () => {
   const { DEBRID } = await import('./debrid-hosts.js');
   const { DEBRID_MODES } = await import('./debrid-mode.js');
-  assert.deepEqual(DEBRID, ['torbox']);
-  assert.deepEqual(DEBRID_MODES, ['ask', 'off', 'torbox']);
+  assert.deepEqual(DEBRID, ['debridlink', 'torbox']);
+  assert.deepEqual(DEBRID_MODES, ['ask', 'off', 'debridlink', 'torbox']);
   const w = world();
   w.start(undefined);
   await w.settled();
@@ -99,14 +99,14 @@ test('the source itself never reaches a service, and no answer keeps the automat
 
 test('a picked service that cannot do it says why and downloads nothing', async () => {
   for (const [options, source, why] of [
-    [{}, { url: 'https://filekeeper.net/x' }, /TorBox does not support filekeeper\.net/],
-    [{}, { url: 'https://akirabox.com/x' }, /TorBox cannot reach akirabox\.com/],
-    [{}, { sizeBytes: 5000 }, /TorBox takes files up to .* from vikingfile\.com/],
-    [{ plan: 'free' }, {}, /need a paid plan/],
+    [{}, { url: 'https://filekeeper.net/x' }, /Debrid-Link does not support filekeeper\.net/],
+    [{}, { url: 'https://akirabox.com/x' }, /Debrid-Link cannot reach akirabox\.com/],
+    [{}, { sizeBytes: 5000 }, /Debrid-Link takes files up to .* from vikingfile\.com/],
+    [{ plan: 'free' }, {}, /paid plan/],
     [{ states: [{ download_state: 'failed' }] }, {}, /could not fetch it/]
   ]) {
     const w = world(options);
-    w.start('torbox', source);
+    w.start('debridlink', source);
     const job = await w.settled();
     assert.equal(job.state, 'failed');
     assert.match(job.error, why);
@@ -117,7 +117,7 @@ test('a picked service that cannot do it says why and downloads nothing', async 
 
 test('a retry asks the same service again', async () => {
   const w = world({ states: [{ download_state: 'failed' }, { download_present: true }] });
-  const id = w.start('torbox');
+  const id = w.start('debridlink');
   assert.equal((await w.settled()).state, 'failed');
   w.queue.resume(id);
   await new Promise(resolve => setTimeout(resolve, 10));
@@ -127,21 +127,21 @@ test('a retry asks the same service again', async () => {
 
 test('the wait survives a busy server, and a file still being moved is not ready', async () => {
   const w = world({ outage: 4, states: [{ download_present: false, progress: 0.4 }, { download_present: false, download_finished: true, progress: 1 }, { download_present: true, download_finished: true, progress: 1 }] });
-  w.start('torbox');
+  w.start('debridlink');
   const job = await w.settled();
   assert.equal(job.state, 'downloaded', job.error);
-  assert.equal(w.calls.filter(call => call.url.includes('/mylist')).length, 7);
+  assert.equal(w.calls.filter(call => call.url.includes('/downloader/list')).length, 6);
 });
 
 test('the lists are read without the key, once, and an unread list rules nothing out', async () => {
   const seen = [];
   const hosts = createDebridHosts({ http: { request: async (url, options) => { seen.push(options); return { status: 200, text: async () => JSON.stringify(LISTS[url]) }; } } });
-  assert.equal((await hosts.check('torbox', PAGE, 900)).state, 'yes');
-  assert.equal((await hosts.check('torbox', 'https://notvikingfile.com/x', 900)).state, 'no');
+  assert.equal((await hosts.check('debridlink', PAGE, 900)).state, 'yes');
+  assert.equal((await hosts.check('debridlink', 'https://notvikingfile.com/x', 900)).state, 'no');
   assert.equal(seen.length, 1);
   assert.equal(seen[0].headers, undefined);
   const down = createDebridHosts({ http: { request: async () => { throw new Error('offline'); } } });
-  assert.equal((await down.check('torbox', PAGE)).state, 'unknown');
+  assert.equal((await down.check('debridlink', PAGE)).state, 'unknown');
   assert.equal(debridURL({ parts: [{ sources: [{ url: PAGE }] }] }), PAGE);
   assert.equal(debridURL({ url: PAGE, headers: { Authorization: 'x' } }), '');
 });

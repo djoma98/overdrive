@@ -9,14 +9,14 @@ import { EASE_OUT } from './ease.js';
 import { FocusScope, ScrollView, Text, View, motion } from '@ps5-react/core';
 
   var enter = { type: "tween", duration: 0.28, ease: EASE_OUT };
-  var PANEL = { position: "absolute", right: 0, top: 0, bottom: 0, borderLeftWidth: 2, borderColor: "#2a2a2f", backgroundColor: "#000000" };
-  var PANEL_RTL = { position: "absolute", left: 0, top: 0, bottom: 0, borderRightWidth: 2, borderColor: "#2a2a2f", backgroundColor: "#000000" };
+  var PANEL = { position: "absolute", right: 0, top: 0, bottom: 0, borderLeftWidth: 2, borderColor: "#ffffff22", backgroundColor: "#101013ef" };
+  var PANEL_RTL = { position: "absolute", left: 0, top: 0, bottom: 0, borderRightWidth: 2, borderColor: "#ffffff22", backgroundColor: "#101013ef" };
   var HINTS2 = [HINT.select, HINT.close];
   function SheetPanel({ style, children, initial, animate, exit, ...animation }) {
     const { rtl } = useLocale();
     const mirror = (values) => rtl && values?.x ? { ...values, x: -values.x } : values;
     return /* @__PURE__ */ (0, jsxs)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }, children: [
-      /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "#000000cc" } }),
+      /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "#000000a8" } }),
       /* @__PURE__ */ (0, jsx)(
         motion.View,
         {

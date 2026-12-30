@@ -1,3 +1,4 @@
+import * as glass from '../ui/glass.js';
 // How a game downloads when a debrid service is linked and can fetch the chosen source: from the source
 // itself, or through the service, which gives a direct link (no check in the browser). Shown only then,
 // and drawn as the PKG question (StreamChoiceDialog.jsx). "Remember" answers it from then on; Settings
@@ -23,7 +24,7 @@ import { FocusScope, Text, View } from '@ps5-react/core';
   function Option({ focusKey, mark, title, body, onPress }) {
     return /* @__PURE__ */ (0, jsxs)(View, {
       focusKey, onPress,
-      style: (state) => [{ position: "relative", flex: 1, gap: 16, borderRadius: 20, padding: 32, backgroundColor: colors.surface2 }, state.focused ? { backgroundColor: colors.surface3 } : null],
+      style: (state) => [{ position: "relative", flex: 1, gap: 16, borderRadius: 20, padding: 32, ...glass.tile }, state.focused ? glass.selected : null],
       children: [
         /* @__PURE__ */ (0, jsx)(FocusRing, {}),
         /* @__PURE__ */ (0, jsx)(View, { style: { width: 96, height: 96, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: colors.surface3 }, children: mark }),
@@ -33,7 +34,7 @@ import { FocusScope, Text, View } from '@ps5-react/core';
     });
   }
 
-  function DebridChoiceDialog({ game, release, service, submit, onClose }) {
+  function DebridChoiceDialog({ game, release, choices, submit, onClose }) {
     const t2 = useT();
     const [remember, setRemember] = (0, useState)(false);
     const { focusLater } = useNavActions();
@@ -41,7 +42,7 @@ import { FocusScope, Text, View } from '@ps5-react/core';
       focusLater("debrid:none");
     }, []);
     const pick = (use) => {
-      if (remember) setDebridMode(use ? service : "off");
+      if (remember) setDebridMode(use || "off");
       submit(use, onClose);
     };
     const size = release?.sizeBytes ? formatBytes(release.sizeBytes) : "";
@@ -52,7 +53,7 @@ import { FocusScope, Text, View } from '@ps5-react/core';
         return true;
       },
       onAction: () => true,
-      children: /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: "#000000d9" }, children: /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1240, gap: 30, borderRadius: 24, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: 56, paddingTop: 44, paddingBottom: 36 }, children: [
+      children: /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: "#000000d9" }, children: /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1240, gap: 30, borderRadius: 24, ...glass.panel, paddingHorizontal: 56, paddingTop: 44, paddingBottom: 36 }, children: [
         /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 24 }, children: [
           /* @__PURE__ */ (0, jsx)(Cover, { game, label: false, style: { width: 84, height: 84, borderRadius: 12, overflow: "hidden" } }),
           /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 4 }, children: [
@@ -62,7 +63,7 @@ import { FocusScope, Text, View } from '@ps5-react/core';
         ] }),
         /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", gap: 24 }, children: [
           /* @__PURE__ */ (0, jsx)(Option, { focusKey: "debrid:none", mark: /* @__PURE__ */ (0, jsx)(LogoMark, { size: 44, color: colors.fg }), title: t2("debrid.none.title"), body: t2("debrid.none.body"), onPress: () => pick(false) }),
-          /* @__PURE__ */ (0, jsx)(Option, { focusKey: `debrid:${service}`, mark: /* @__PURE__ */ (0, jsx)(Icon, { name: service, size: 48, color: colors.fg }), title: DEBRID_NAMES[service], body: t2("debrid.body"), onPress: () => pick(true) })
+          ...choices.map(service => (0, jsx)(Option, { focusKey: `debrid:${service}`, mark: /* @__PURE__ */ (0, jsx)(Icon, { name: service, size: 48, color: colors.fg }), title: DEBRID_NAMES[service], body: t2("debrid.body"), onPress: () => pick(service) }, service))
         ] }),
         /* @__PURE__ */ (0, jsxs)(View, {
           focusKey: "debrid:remember",

@@ -1,3 +1,4 @@
+import {bbSync} from '../state/bb-runtime.js';
 import * as glass from '../ui/glass.js';
 // Settings, rebuilt as the PS5's own settings are: every entry a tile that shows its value, and
 // pressing it opens that setting's page — its choices on the left, what the focused choice does on
@@ -135,9 +136,17 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
     ] });
   }
 
+  function RefreshCatalog() {
+    const [label,setLabel]=useState(()=>bbSync.label());
+    return (0,jsx)(Button2,{label,focusKey:'settings:catalog',onPress:async()=>{
+      setLabel('Checking catalog…');
+      setLabel(await bbSync.refresh(true));
+    }});
+  }
+
   function Home({ ctx, t2, onOpen }) {
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, paddingTop: 34, paddingHorizontal: PAGE_PAD }, children: [
-      /* @__PURE__ */ (0, jsxs)(View, { style: { height: 60, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, children: [/* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 44, fontWeight: 600, color: colors.fg, letterSpacing: -1.2 }, children: t2("settings.title") }), (0, jsx)(Button2, {label:"Connect a device",icon:"link",focusKey:"settings:remote",onPress:()=>onOpen("remote")})] }),
+      /* @__PURE__ */ (0, jsxs)(View, { style: { height: 60, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, children: [/* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 44, fontWeight: 600, color: colors.fg, letterSpacing: -1.2 }, children: t2("settings.title") }), (0, jsx)(RefreshCatalog, {}), (0, jsx)(Button2, {label:"Connect a device",icon:"link",focusKey:"settings:remote",onPress:()=>onOpen("remote")})] }),
       /* @__PURE__ */ (0, jsx)(ScrollView, { style: { flex: 1, marginTop: 18 }, children: /* @__PURE__ */ (0, jsx)(View, { style: { paddingTop: 14, paddingHorizontal: INSET, paddingBottom: 90 }, children: GROUPS.map((group) => /* @__PURE__ */ (0, jsx)(Section, { group, ctx, t2, onOpen }, group.key)) }) })
     ] });
   }

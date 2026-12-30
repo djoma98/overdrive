@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 HOSTS = set("""pegasus-dl.dev cdn.prosperopatches.com dlpsgame.com m.media-amazon.com
 cdn.jsdelivr.net upload.wikimedia.org raw.githubusercontent.com www.superpsx.com
 external-preview.redd.it cdn.loaded.com preview.redd.it i.pinimg.com cdn.orbispatches.com
-archive.org image.api.playstation.com i128.fastpic.org i129.fastpic.org
+archive.org store.playstation.com apollo2.dl.playstation.net image.api.playstation.com i128.fastpic.org i129.fastpic.org
 shared.akamai.steamstatic.com i0.wp.com pub-ce6b40c14d144a128552570bcf6bb628.r2.dev
 cdn.cloudflare.steamstatic.com cdn.akamai.steamstatic.com images.igdb.com""".split())
 
@@ -48,11 +48,35 @@ def collect(root, archive):
                 if isinstance(blob,dict): blob=blob.get('releases')
                 if isinstance(blob,list): return [r for r in blob if isinstance(r,dict)]
             return []
+        for member in z.infolist():
+            if member.file_size>33554432: continue
+            name=member.filename.partition('/')[2]
+            if name not in ('LIVE/catalog.json','catalog/spsx.json','catalog/d3athly.json'):continue
+            payload=json.loads(z.read(member))
+            for entry in payload.get('packages',payload.get('games',[])):
+                art=entry.get('art') or {}
+                add(entry.get('titleId') or entry.get('id'),entry.get('posterUrl'),art.get('cover'),art.get('coverFallbacks'))
         games={g['id']:g for g in rows('games') if isinstance(g.get('id'),str)}
         for name in ('catalogue-v2','catalogue-ps4','catalog','releases'):
             for row in rows(name):
                 for obj in (row,games.get(str(row.get('gameId')),{})):
                     add(row.get('titleId'),obj.get('cover'),obj.get('coverFallback'),obj.get('artworkCandidates'))
+        # The native index carries some covers and alternate art absent from release rows.
+        native=next((m for m in z.infolist() if m.filename.partition('/')[2]=='native/data/catalog.js' and m.file_size<16777216),None)
+        heroes={}
+        if native:
+            for line in z.read(native).decode('utf-8','replace').splitlines():
+                try: row=json.loads(line.strip().rstrip(','))
+                except ValueError: continue
+                if not isinstance(row,dict) or not isinstance(row.get('art'),dict): continue
+                art=row['art']
+                add(row.get('id'),art.get('cover'),art.get('coverFallbacks'))
+                if isinstance(row.get('id'),str): heroes[row['id']]=[art.get('hero')]
+        for name in ('catalogue-ps4','catalogue-v2','catalog','releases'):
+            for row in rows(name):
+                if isinstance(row.get('titleId'),str):
+                    heroes.setdefault(row['titleId'],[]).extend([row.get('hero'),row.get('heroFallback')])
+        for key,urls in heroes.items(): add(key,urls)
     return result
 
 if __name__=='__main__':

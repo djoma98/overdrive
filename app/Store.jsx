@@ -1,3 +1,4 @@
+import {bbSync} from './state/bb-runtime.js';
 // The store itself: every screen, and with them the catalog's lists. index.jsx loads it once the intro
 // has given the catalog's update its chance to arrive, since the lists are made as this file is read.
 
@@ -14,7 +15,7 @@ import { HomebrewGame, HomebrewScreen } from './homebrew/HomebrewScreen.jsx';
 import { LocaleProvider, useLocale } from './i18n/index.js';
 import { SearchScreen } from './search/index.jsx';
 import { NO_FILTERS, getGame, warmCovers } from './state/catalog.js';
-import { retryUpdate } from './state/catalog-update.js';
+
 import { isHomebrewId } from './state/homebrew.js';
 import { NavProvider, useIsImmersive, useNavActions, useNavState } from './state/nav.jsx';
 import { StoreFreeze, StoreProvider } from './state/store.jsx';
@@ -55,17 +56,19 @@ import { games, twins } from './data/catalog.js';
     return /* @__PURE__ */ (0, jsx)(View, { style: shown ? { position: "absolute", left: 0, right: 0, top: 96, bottom: 60 } : { position: "absolute", left: 0, right: 0, top: 96, bottom: 60, display: "none" }, children: /* @__PURE__ */ (0, jsx)(ReleaseImages, { when: !shown, children: /* @__PURE__ */ (0, jsx)(FocusScope, { focusKey: "homebrew-page", inert: !shown, children: /* @__PURE__ */ (0, jsx)(HomebrewScreen, { onBack: pop }) }) }) });
   }
   var WARM_DELAY_MS = 3e3;
-  // The catalog's update once more, when the network was not there at the start.
-  var RETRY_DELAY_MS = 2e4;
   function App() {
     useInterfaceSounds();
     useInterfaceHaptics();
     (0, useEffect)(() => {
+      const first=setTimeout(()=>bbSync.refresh(),30000);
+      const hourly=setInterval(()=>bbSync.refresh(),3600000);
       const id = setTimeout(warmCovers, WARM_DELAY_MS);
-      const update = setTimeout(retryUpdate, RETRY_DELAY_MS);
+
       return () => {
         clearTimeout(id);
-        clearTimeout(update);
+
+        clearTimeout(first);
+        clearInterval(hourly);
       };
     }, []);
     const { stack, top } = useNavState();

@@ -22,7 +22,7 @@ for alias in ('vik1ngfile.site', 'vik1ngf1le.online'):
 
 EXTRAS = ('dlc', 'backport', 'fix')
 
-def normalize(row, title, *, live=False, extra=None):
+def normalize(row, title, *, live=False, extra=None, allow_missing=False):
     url = row.get('browserUrl') or row.get('url')
     if not isinstance(url, str) or len(url) > 1500 or re.search(r'[\x00-\x20\\]', url):
         return
@@ -63,7 +63,7 @@ def normalize(row, title, *, live=False, extra=None):
     if any(t != title for t in re.findall(r'(?:PPSA|CUSA)\d{5}', info.upper())):
         return
     version = str(row.get('version') or '').lower().removeprefix('v')
-    if (version or not extra) and not re.fullmatch(r'\d{1,3}(?:\.\d{1,4}){1,3}', version):
+    if (version or (not extra and not allow_missing)) and not re.fullmatch(r'\d{1,3}(?:\.\d{1,4}){1,3}', version):
         return
     size = row.get('sizeBytes')
     if live and size is None:

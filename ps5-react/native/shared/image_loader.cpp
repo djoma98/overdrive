@@ -9,6 +9,9 @@
 #endif
 #if !defined(PROSPERO) || PS5_REACT_NETWORKING
 #include <curl/curl.h>
+#ifdef OVERDRIVE_WEBP
+#include "src/webp/decode.h"
+#endif
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -361,6 +364,17 @@ std::int32_t vivid_color(const std::uint32_t* pixels, int width, int height) {
   return channel(red[best]) << 16 | channel(green[best]) << 8 | channel(blue[best]);
 }
 
+// Inspect the actual bytes, including responses whose URLs have no image extension.
+bool image_info(const stbi_uc* data, int size, int* width, int* height, int* channels) {
+#ifdef OVERDRIVE_WEBP
+  if (size >= 12 && !std::memcmp(data, "RIFF", 4) && !std::memcmp(data + 8, "WEBP", 4)) {
+    *channels = 4;
+    return WebPGetInfo(data, size, width, height) != 0;
+  }
+#endif
+  return stbi_info_from_memory(data, size, width, height, channels) != 0;
+}
+
 // Returns false when the heap ran out, so the load can be tried again later.
 bool decode(Entry& entry) {
   const auto* bytes = reinterpret_cast<const stbi_uc*>(entry.body->data);
@@ -369,9 +383,9 @@ bool decode(Entry& entry) {
   const unsigned failed_allocations = stb_failed_allocations;
   const auto out_of_memory = [&] { return stb_failed_allocations != failed_allocations; };
   bool retry = false;
-  if (!stbi_info_from_memory(bytes, size, &width, &height, &components)) {
+  if (!image_info(bytes, size, &width, &height, &components)) {
     retry = out_of_memory();
-    entry.error = message(entry, retry ? "out of memory to decode" : "not a decodable JPEG or PNG");
+    entry.error = message(entry, retry ? "out of memory to decode" : "unsupported or invalid image");
   } else if (static_cast<std::uint64_t>(width) * height > kMaxSourcePixels) {
     entry.error = message(entry, std::to_string(width) + "x" + std::to_string(height) +
                           " exceeds the 5-megapixel source limit");
@@ -385,7 +399,20 @@ bool decode(Entry& entry) {
     entry.error = message(entry, "out of memory to decode (heap near full)");
     return false;
   }
-  stbi_uc* source = stbi_load_from_memory(bytes, size, &width, &height, &components, channels);
+  stbi_uc* source = nullptr;
+#ifdef OVERDRIVE_WEBP
+  if (size >= 12 && !std::memcmp(bytes, "RIFF", 4) && !std::memcmp(bytes + 8, "WEBP", 4)) {
+    const std::size_t capacity = static_cast<std::size_t>(width) * height * 4;
+    source = static_cast<stbi_uc*>(stb_malloc(capacity));
+    if (source && !WebPDecodeRGBAInto(bytes, size, source, capacity, width * 4)) {
+      std::free(source);
+      source = nullptr;
+    }
+  } else
+#endif
+  {
+    source = stbi_load_from_memory(bytes, size, &width, &height, &components, channels);
+  }
   entry.body.reset();
   if (!source) {
     retry = out_of_memory();
@@ -403,7 +430,7 @@ bool decode(Entry& entry) {
 // Heap a decode of `body` holds at most, from its header; 0 when it fails before allocating.
 std::size_t decode_cost(const Bytes& body) {
   int width = 0, height = 0, components = 0;
-  if (!stbi_info_from_memory(reinterpret_cast<const stbi_uc*>(body.data), static_cast<int>(body.size), &width, &height,
+  if (!image_info(reinterpret_cast<const stbi_uc*>(body.data), static_cast<int>(body.size), &width, &height,
                              &components)) return 0;
   const auto pixels = static_cast<std::uint64_t>(width) * height;
   return pixels > kMaxSourcePixels ? 0 : static_cast<std::size_t>(pixels) * kDecodeBytesPerPixel;

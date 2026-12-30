@@ -70,6 +70,8 @@ export function coverChoices(art) {
   if (art.square) return posters;
   // Some archive icons return an HTML error. Keep them behind the other art.
   const archive = url => /^https:\/\/(?:[^/]+\.)?archive\.org\//i.test(url);
-  const hero = art.hero?.replace(/^(https:\/\/image\.api\.playstation\.com\/[^#]*?[?&]w=)\d+/i, (_,prefix)=>prefix+'440');
-  return [...new Set([...posters.filter(url=>!archive(url)), hero, ...posters.filter(archive)].filter(Boolean))];
+  const choices = posters.filter(url=>!archive(url));
+  const high = choices.filter(url=>url.startsWith('https://images.igdb.com/') && url.includes('/t_cover_big/'))
+    .map(url=>url.replace('/t_cover_big/','/t_cover_big_2x/'));
+  return [...new Set([...high, ...choices, art.hero, ...posters.filter(archive)].filter(Boolean))];
 }

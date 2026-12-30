@@ -110,7 +110,7 @@ import { Http, Text, View, useIsFocused } from '@ps5-react/core';
             platform,
             info: infos[row],
             checked: !infos[row].hash ? null : results?.hashes === hashes ? results.map.get(infos[row].hash) || null : undefined,
-            bb: release.source === "blackbox-extra",
+            bb: release.bbCatalog || release.source === "blackbox-extra",
             cdn: isOverdriveCdn(release.provider),
             recommended: index === recommended && group === "full" && access !== "browser",
             current: index === selected

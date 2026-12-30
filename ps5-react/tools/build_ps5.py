@@ -184,7 +184,20 @@ def main():
     # SheenBidi (Apache-2.0): the Unicode bidirectional algorithm, as one translation unit.
     sb = sheenbidi()
     sources.extend([*harfbuzz_sources, sb / "Source/SheenBidi.c"])
-    includes = [hui / "src", ROOT / "native/shared", ROOT / "native/ps5", generated, gl / "include", er / "engine/include", er / "bridges/quickjs",
+    # Decode remote catalog artwork at source resolution. Portable decoder only.
+    webp_archive = fetch("https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.6.0.tar.gz",
+                         DEPS / "libwebp-1.6.0.tar.gz",
+                         "e4ab7009bf0629fd11982d4c2aa83964cf244cffba7347ecd39019a9e38c4564")
+    with tarfile.open(webp_archive) as archive:
+        archive.extractall(BUILD, filter="data")
+    webp = BUILD / "libwebp-1.6.0"
+    (webp / "src/webp/config.h").write_text("/* portable, single threaded */\n")
+    webp_sources = sorted((webp / "src/dec").glob("*.c"))
+    for group in ("utils", "dsp"):
+        folder = webp / "src" / group
+        webp_sources.extend(folder / f for f in re.findall(r"^COMMON_SOURCES \+= (\w+[.]c)$", (folder / "Makefile.am").read_text(), re.M))
+    sources.extend(webp_sources)
+    includes = [webp, hui / "src", ROOT / "native/shared", ROOT / "native/ps5", generated, gl / "include", er / "engine/include", er / "bridges/quickjs",
                 er / "backends/software", er / "engine/text", hb, sb / "Headers", sb / "Source", quickjs, stb_image(), archive_ports / "include"]
     if access_client:
         sources.append(access_client / "examples/sandbox-elevation/src/elevation.cpp")
@@ -231,7 +244,10 @@ def main():
         # the 256 MiB it has without one.
         elif source.name == "app_heap.c" and config.get("webBrowser"):
             flags = flags + ["-DHUI_HEAP_RESERVE=(available>512*HUI_MIB?available-256*HUI_MIB:96*HUI_MIB)"]
-        warnings = (["-w", "-DHB_TINY", "-DHB_HAS_RASTER"] if source in harfbuzz_sources else
+        if source.name == "image_loader.cpp":
+            flags = flags + ["-DOVERDRIVE_WEBP=1"]
+        warnings = (["-w", "-DHAVE_CONFIG_H"] if source in webp_sources else
+                    ["-w", "-DHB_TINY", "-DHB_HAS_RASTER"] if source in harfbuzz_sources else
                     ["-w", "-DSB_CONFIG_UNITY"] if source.name == "SheenBidi.c" else ["-Wall", "-Wextra", "-Werror"])
         run(["sh", hui / "tooling/prospero-clang18", *flags, "-O2", *warnings, *layout_assets.get(source, []),
              "-DPROSPERO=1", "-DGL_GLEXT_PROTOTYPES=1", *shlex.split(definitions),
@@ -358,6 +374,8 @@ def main():
         for font in fonts: shutil.copy2(font, app / "fonts" / font.name)
     notices = app / "notices"
     notices.mkdir(exist_ok=True)
+    for name in ("COPYING", "PATENTS"):
+        shutil.copy2(webp / name, notices / ("libwebp-" + name))
     (notices / "Noto-fonts-LICENSE.txt").unlink(missing_ok=True)
     if fonts: shutil.copy2(ROOT / "licenses/Noto-fonts-LICENSE.txt", notices / "Noto-fonts-LICENSE.txt")
     if access_client:

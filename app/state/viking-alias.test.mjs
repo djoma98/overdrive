@@ -5,7 +5,8 @@ import {sourceKind} from './download-sources.js';
 import {describeVikingCapture, validateVikingCapture} from './viking-capture.js';
 import {pausedSource} from './paused-hosts.js';
 
-const releases = JSON.parse(readFileSync(new URL('../data/releases/PPSA38500.json', import.meta.url)));
+// Pin historical two-version alias inputs outside the app. BlackBox can remove older records.
+const releases = JSON.parse(readFileSync(new URL('../../tools/fixtures/viking-versions.json', import.meta.url)));
 const release = releases.find(item => item.version === '01.002');
 const filename = 'Grand Theft Auto VI [PPSA38500] [v01.002].pkg';
 

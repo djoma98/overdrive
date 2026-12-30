@@ -1,0 +1,43 @@
+name: BlackBox catalog refresh
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: bb-catalog
+  cancel-in-progress: false
+jobs:
+  catalog:
+    if: github.repository == 'djoma98/overdrive'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/dual-debrid-20261230-010648-12103
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Generate, verify and publish only changed catalog data
+        run: |
+          set -euo pipefail
+          npm ci --prefix ps5-react --ignore-scripts --no-audit
+          dest="$RUNNER_TEMP/publish"
+          mkdir "$dest"
+          if git ls-remote --exit-code origin refs/heads/bb-catalog >/dev/null; then
+            git fetch --depth=1 origin refs/heads/bb-catalog
+            git worktree add --detach "$dest" FETCH_HEAD
+            test -f "$dest/manifest.json"
+          else
+            rmdir "$dest"
+            git worktree add --detach --no-checkout "$dest" HEAD
+            git -C "$dest" switch --orphan bb-catalog
+          fi
+          bash tools/bb-refresh.sh "$dest"
+          cd "$dest"
+          git add -- manifest.json *.zip
+          if git diff --cached --quiet; then echo 'Unchanged'; exit 0; fi
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Refresh BlackBox catalog and cover URLs'
+          git push origin HEAD:refs/heads/bb-catalog

@@ -1,37 +1,34 @@
+import {bbSync} from './bb-runtime.js';
 // ../pub-game-store/native/state/catalog.js
 // reconstructed from the esbuild bundle in eboot.bin
 
-import { posters } from '../data/extra-posters.js';
 import { features, games, twins } from '../data/catalog.js';
 import { formats as formatIndex } from '../data/formats.js';
 import { formatDate2, formatNumber2, t } from '../i18n/core.js';
-import { applyUpdate, loadUpdate } from './catalog-update.js';
 import { formatsOf } from './formats.js';
 import { getHomebrew, homebrewApps, relatedHomebrew } from './homebrew.js';
 import { createPageCache } from './page-cache.js';
 import { pausedFilter } from './paused-hosts.js';
-import { withBlackBox } from './blackbox.js';
 import { createReleaseCache } from './release-cache.js';
 import { createCatalogReader } from './catalog-reader.js';
 import { FileSystem, Image } from '@ps5-react/core';
 
-  var COVER_WIDTH = 440;
-  var coverSize = (url) => url.startsWith("https://image.api.playstation.com/") ? url.replace(/([?&]w=)\d+/, `$1${COVER_WIDTH}`) : url;
-  // The nightly catalog update this launch or an earlier one kept (catalog-update.js), applied before anything below
-  // reads the lists; its release and page files are read in place of the build's.
-  var updated = (() => {
-    try {
-      const update = loadUpdate();
-      return update ? applyUpdate(update, games, twins) : /* @__PURE__ */ new Map();
-    } catch (error2) {
-      console.log(`[catalog-update] not applied: ${error2.message}`);
-      return /* @__PURE__ */ new Map();
-    }
-  })();
-  var dataFileText = createCatalogReader(path => FileSystem.readFile(`/app0/${path}`), {
-    exists: path => FileSystem.exists(`/app0/${path}`), overrides: updated
+  var COVER_WIDTH = 768;
+  var coverSize = (url) => url.startsWith("https://image.api.playstation.com/") ? url.replace(/([?&]w=)(\d+)/, (_,p,w)=>p+Math.max(Number(w),COVER_WIDTH)) : url;
+  const snapshot=bbSync.load();
+  if(snapshot){
+    games.length=twins.length=0;
+    for(const g of snapshot.games)games.push(g);
+    for(const g of snapshot.twins)twins.push(g);
+    for(const key of Object.keys(formatIndex))delete formatIndex[key];
+    Object.assign(formatIndex,snapshot.formats);
+    features.splice(0,features.length,...new Set([...games,...twins].flatMap(g=>g.features)));
+  }
+  const root=snapshot?.base||'/app0';
+  var dataFileText=createCatalogReader(path=>FileSystem.readFile(root+'/'+path),{
+    exists:path=>FileSystem.exists(root+'/'+path)
   });
-  var releaseCache = createReleaseCache(withBlackBox(dataFileText));
+  var releaseCache = createReleaseCache(dataFileText);
   var pageCache = createPageCache(dataFileText);
   var NO_PAGE = { about: [], shots: [], summary: "" };
   var SYNONYMS = {
@@ -94,13 +91,6 @@ import { FileSystem, Image } from '@ps5-react/core';
   for (const game of entries) {
     Object.setPrototypeOf(game, Entry);
     game.genres = [...new Set(game.genres.flatMap((genre) => genre.split(" / ")).map((genre) => SYNONYMS[genre] ?? genre))];
-    const choices = posters[game.id];
-    if (Array.isArray(choices) && choices.length) {
-      game.art ||= {};
-      const covers = [...new Set([game.art.cover, ...game.art.coverFallbacks || [], ...choices].filter(Boolean).map(coverSize))];
-      game.art.cover = covers.shift();
-      game.art.coverFallbacks = covers;
-    }
     (_a = game.art).cover && (_a.cover = coverSize(game.art.cover));
     if (game.art.coverFallbacks) game.art.coverFallbacks = game.art.coverFallbacks.map(coverSize);
   }

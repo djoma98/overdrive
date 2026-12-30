@@ -32,6 +32,14 @@ Older jobs or remote requests without a provider choice use the preferred accoun
 - The original hosted Overdrive Link webpage is maintained externally and may show only TorBox. Use the console for provider selection. The two provider icons identify their respective accounts. This fork has no affiliation with either provider.
 - To check your setup, pair, restart the app, test a small authorized file, retry after pausing, and unlink. Use HTTPS in your account. Certificate and host verification remain enabled.
 
+## BlackBox catalog credits
+
+Thanks to **[D3ATHLY](https://github.com/D3ATHLY)** and the **[BlackBox contributors](https://github.com/D3ATHLY/blackbox/graphs/contributors)** for maintaining the [BlackBox catalog](https://github.com/D3ATHLY/blackbox). Their work makes the additional mirrors marked **BB** in Overdrive’s source picker possible.
+
+This fork imports release metadata and source links from BlackBox’s [catalog](https://github.com/D3ATHLY/blackbox/tree/main/catalog) and [per-game release records](https://github.com/D3ATHLY/blackbox/tree/main/native/data/releases). Overdrive matches those records to its existing games and filters duplicate links. The integration is maintained independently by this fork.
+
+See the [BlackBox license](https://github.com/D3ATHLY/blackbox/blob/main/LICENSE) and [upstream notices](https://github.com/D3ATHLY/blackbox#license).
+
 ## Original project reference
 
 The following documentation belongs to upstream. The fork instructions above take priority.

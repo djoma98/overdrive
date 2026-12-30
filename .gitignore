@@ -14,3 +14,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 remote/.local/
+
+# BlackBox build inputs
+/app/data/releases/bb-PPSA*.json

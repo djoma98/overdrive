@@ -9,6 +9,7 @@ import { formatsOf } from './formats.js';
 import { getHomebrew, homebrewApps, relatedHomebrew } from './homebrew.js';
 import { createPageCache } from './page-cache.js';
 import { pausedFilter } from './paused-hosts.js';
+import { withBlackBox } from './blackbox.js';
 import { createReleaseCache } from './release-cache.js';
 import { createCatalogReader } from './catalog-reader.js';
 import { FileSystem, Image } from '@ps5-react/core';
@@ -29,7 +30,7 @@ import { FileSystem, Image } from '@ps5-react/core';
   var dataFileText = createCatalogReader(path => FileSystem.readFile(`/app0/${path}`), {
     exists: path => FileSystem.exists(`/app0/${path}`), overrides: updated
   });
-  var releaseCache = createReleaseCache(dataFileText);
+  var releaseCache = createReleaseCache(withBlackBox(dataFileText));
   var pageCache = createPageCache(dataFileText);
   var NO_PAGE = { about: [], shots: [], summary: "" };
   var SYNONYMS = {

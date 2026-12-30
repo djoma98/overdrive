@@ -113,6 +113,7 @@ import { formatBytes } from '../state/size.js';
     isDlc(release) ? 1 : 0,
     blocked(release) ? 1 : 0,
     isPatchOnly(release) ? 1 : 0,
+    release.source === "blackbox-extra" ? 1 : 0,
     isDefaultHost(release) ? 0 : 1,
     // Prefer installable PKG/FPKG sources before host and backport preferences.
     // Availability and full-game checks above still exclude unsuitable defaults.

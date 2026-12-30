@@ -25,6 +25,13 @@ jobs:
           npm ci --prefix ps5-react --ignore-scripts --no-audit
           node --test app/state/*debrid*.test.mjs app/state/*torbox*.test.mjs app/state/device-login.test.mjs app/state/download-connections.test.mjs app/ui/settings-data.test.mjs remote/test/*question*.test.mjs
 
+      - name: Refresh BlackBox mirrors
+        run: |
+          curl --fail --silent --show-error --location --max-time 120 --retry 2 --max-filesize 67108864 \
+            https://codeload.github.com/D3ATHLY/blackbox/zip/refs/heads/main -o "$RUNNER_TEMP/blackbox.zip"
+          python3 tools/blackbox.py "$RUNNER_TEMP/blackbox.zip"
+          BB_REQUIRED=1 node --test app/state/blackbox.test.mjs app/state/catalog-reader.test.mjs
+
       - name: Install the toolchain
         run: |
           sudo apt-get update

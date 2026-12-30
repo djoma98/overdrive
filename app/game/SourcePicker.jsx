@@ -31,7 +31,7 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
       /* @__PURE__ */ (0, jsx)(Text, { style: { width: 423, fontFamily: "Inter-Regular", fontSize: 20, color: tint, numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 28 }, children: status.text })
     ] });
   }
-  function RowFace({ icon, name, detail: detail2, size, recommended, current, cdn, status, platform }) {
+  function RowFace({ bb, icon, name, detail: detail2, size, recommended, current, cdn, status, platform }) {
     const t2 = useT();
     const focused = useIsFocused();
     const ink2 = focused ? colors.fg : colors.muted;
@@ -42,6 +42,8 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
       /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 3 }, children: [
         /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 12 }, children: [
           /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 23, fontWeight: 600, color: "#f2f2f3" }, children: name }),
+          bb ? (0, jsx)(View, { style: { borderRadius: 5, backgroundColor: "#223a4b", paddingHorizontal: 7, paddingVertical: 2 },
+            children: (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 17, fontWeight: 600, color: "#9de8ff", lineHeight: 23 }, children: "BB" }) }) : null,
           platform ? /* @__PURE__ */ (0, jsx)(PlatformBadge, { platforms: [platform], scale: 0.8 }) : null,
           recommended ? /* @__PURE__ */ (0, jsx)(View, { style: { borderRadius: 3, backgroundColor: "#f2f2f3", paddingHorizontal: 9, paddingVertical: 2 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, fontWeight: 600, color: "#000000", lineHeight: 24 }, children: t2("sources.recommended") }) }) : null
         ] }),
@@ -71,6 +73,7 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
             size,
             status,
             platform,
+            bb: release.source === "blackbox-extra",
             cdn: isOverdriveCdn(release.provider),
             recommended: index === recommended && group !== "browser",
             current: index === selected

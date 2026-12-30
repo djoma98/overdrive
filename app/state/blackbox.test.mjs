@@ -46,3 +46,19 @@ test('staged BB packs reach the picker via Overdrive’s source filters',t=>{
   console.log('BB in picker:',count,'titles',hosts);
   assert.ok(count>0);
 });
+
+test('versionless standalone extras remain selectable beside the original game', async()=>{
+  const {contentGroups}=await import('../game/content-groups.js');
+  const {installCheck}=await import('./installed-games.js');
+  for(const category of ['dlc','backport','fix']){
+    const extra={...row,version:'',label:category==='dlc'?'DLC':category==='backport'?'Backport files':'Fix',category,
+      provider:'FileKeeper',bbAddon:true,format:'binary',filename:'addon.binary'};
+    const primary={...base,provider:'VikingFile',format:'binary',filename:'base.binary'};
+    const cache=createReleaseCache(withBlackBox(p=>JSON.stringify(p===path?[primary]:[extra,extra])));
+    const items=cache(path);
+    assert.equal(items.length,2);
+    assert.equal(preferredRelease(items),0);
+    assert.equal(contentGroups(sourceSections(items)).at(-1).group,category);
+    assert.equal(installCheck({}, {},extra).state,'none');
+  }
+});

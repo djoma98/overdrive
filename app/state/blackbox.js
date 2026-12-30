@@ -1,3 +1,5 @@
+import { isDlcPack, isPatchOnly } from './release-sets.js';
+const addon = row => row?.bbAddon === true && ['dlc','backport','fix'].includes(row.category);
 // Keep the optional pack separate so nightly Overdrive overrides still take priority.
 function key(url) {
   return String(url || "").split("#")[0].replace(/^https?:\/\/(?:www\.)?/i, "")
@@ -13,7 +15,7 @@ function compatible(base, row, title) {
   const local = region(base), extra = region(row);
   return (base.titleId || title) === title && base.platform !== "ps4" &&
     (!local || !extra || local === extra) &&
-    String(base.version || "").replace(/^v/i, "") === row.version;
+    (addon(row) || String(base.version || "").replace(/^v/i, "") === row.version);
 }
 export function withBlackBox(read) {
   return file => {
@@ -27,10 +29,13 @@ export function withBlackBox(read) {
       const base = JSON.parse(original);
       const seen = new Set(), ids = new Set(), added = [];
       for (const r of base) {
-        seen.add(key(r.url)); seen.add(key(r.browserUrl)); ids.add(r.id);
+        if (!isDlcPack(r) && !isPatchOnly(r)) {
+          seen.add(key(r.url)); seen.add(key(r.browserUrl));
+        }
+        ids.add(r.id);
       }
       for (const row of extra) {
-        if (!row || row.source !== "blackbox-extra" || row.titleId !== title || !row.version ||
+        if (!row || row.source !== "blackbox-extra" || row.titleId !== title || (!row.version && !addon(row)) ||
             !row.url || ids.has(row.id) || seen.has(key(row.url)) ||
             !base.some(r => compatible(r, row, title))) continue;
         added.push(row);

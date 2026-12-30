@@ -47,7 +47,7 @@ jobs:
           python3 tools/test_blackbox.py
           python3 tools/blackbox.py "$RUNNER_TEMP/blackbox.zip" "$feeds"
           python3 tools/folder-posters.py "$feeds" "$RUNNER_TEMP/blackbox.zip"
-          node --test app/game/folder-build.test.mjs app/state/update-feeds.test.mjs
+          node --test app/ui/cover-loader.test.mjs app/game/folder-build.test.mjs app/state/update-feeds.test.mjs
           BB_REQUIRED=1 node --test app/state/blackbox.test.mjs app/state/catalog-reader.test.mjs app/state/browser-mode.test.mjs
 
       - name: Install the toolchain

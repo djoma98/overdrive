@@ -5,7 +5,7 @@ import test from 'node:test';
 register(new URL('./download-queue-test-loader.mjs', import.meta.url), import.meta.url);
 const {createDownloadQueue} = await import('./download-queue.js');
 
-function harness({parts = false, inspections = [], extractError = null, supportsWorker = true, format = 'binary', acceptedPassword, archivePassword} = {}) {
+function harness({bbAddon = false, parts = false, inspections = [], extractError = null, supportsWorker = true, format = 'binary', acceptedPassword, archivePassword} = {}) {
   const files = new Map();
   const dirs = new Set(['/data']);
   const root = '/data', filename = parts ? 'multi.rar' : format === 'binary' ? 'mystery.binary' : 'mystery.' + format;
@@ -56,7 +56,9 @@ function harness({parts = false, inspections = [], extractError = null, supports
       };
     },
   };
-  const formats = { artifact: (release, where) => ({
+  const formats = { ...(bbAddon ? {detected: (_,root,kind)=>({
+    destination:root+'/downloads/archives/demo.'+kind, nextAction:'extraction-required',format:kind
+  })} : {}), artifact: (release, where) => ({
     directory: where + '/downloads/files',
     destination: where + '/downloads/files/' + release.filename,
     nextAction: 'downloaded',
@@ -68,7 +70,7 @@ function harness({parts = false, inspections = [], extractError = null, supports
     sources: {resolve: async entry => ({url: entry.url || 'https://example.com/part'})},
   });
   const release = {
-    id: 'source-1', filename, url: 'https://example.com/release', format,
+    id: 'source-1', bbAddon, filename, url: 'https://example.com/release', format,
     ...(archivePassword !== undefined && {archivePassword}),
     ...(parts && {parts: [1, 2].map(number => ({
       number,
@@ -205,4 +207,13 @@ test('a numeric archive password keeps its leading zero in metadata', async () =
   assert.equal(job.state, 'extracted', job.error);
   assert.equal(fixture.extractions.length, 1);
   assert.equal(fixture.extractions[0].password, '06981');
+});
+
+test('standalone BB add-ons stay in files and do not trigger automatic extraction',async()=>{
+  const fixture=harness({bbAddon:true,inspections:[{kind:'zip'}]});
+  const job=await completed(fixture);
+  assert.equal(job.state,'file-downloaded',job.error);
+  assert.equal(job.downloadDestination,'/data/downloads/files/demo.zip');
+  assert.ok(fixture.files.has(job.downloadDestination));
+  assert.equal(fixture.extractions.length,0);
 });

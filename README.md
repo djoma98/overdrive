@@ -52,6 +52,12 @@ Older jobs or remote requests without a provider choice use the preferred accoun
 - The original hosted Overdrive Link webpage is maintained externally and may show only TorBox. Use the console for provider selection. The two provider icons identify their respective accounts. This fork has no affiliation with either provider.
 - To check your setup, pair, restart the app, test a small authorized file, retry after pausing, and unlink. Use HTTPS in your account. Certificate and host verification remain enabled.
 
+### BlackBox add-ons and cover loading
+
+The build processes supported BlackBox DLC, backport and fix links for existing PS5 catalog IDs. It checks title and region, keeps only supported hosts, and leaves ambiguous links and isolated multipart pieces out. Tagged extras can have independent versions. Check the label against the installed edition. The standalone BB entries marked **Download only** save to the chosen storage under `downloads/files`. The app keeps them separate from automatic game installation and extraction.
+
+Grid covers can use detail artwork, retry transient failures and reuse a successful image URL from another view. The app keeps the original image as a fallback when a host is unreliable.
+
 ## BlackBox catalog credits
 
 Thanks to **[D3ATHLY](https://github.com/D3ATHLY)** and the **[BlackBox contributors](https://github.com/D3ATHLY/blackbox/graphs/contributors)** for maintaining the [BlackBox catalog](https://github.com/D3ATHLY/blackbox). Their work makes the additional mirrors marked **BB** in Overdrive’s source picker possible.

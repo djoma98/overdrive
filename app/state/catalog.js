@@ -129,7 +129,8 @@ import { FileSystem, Image } from '@ps5-react/core';
   // engine keeps a single warm list, which each call replaces.
   function warmCovers() {
     const icons = homebrewApps().map((app) => app.art.cover).filter(Boolean);
-    Image.warm([...icons, ...sortGames(games, "relevance").filter((game) => game.art.cover).map((game) => game.art.cover)]);
+    // Leave the transfer slots and disk cache available for on-screen requests.
+    Image.warm([...new Set([...icons.slice(0, 12), ...sortGames(games, "relevance").filter((game) => game.art.cover).slice(0, 24).map((game) => game.art.cover)])]);
   }
   var SORTS = [
     // New releases first: the library's sort menu opens on it.

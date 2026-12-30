@@ -1116,6 +1116,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
       return { task, accepted };
     };
     async function streamed(job2, signal) {
+      if (job2.release.bbAddon) return false;
       const options = job2.options;
       const format = String(job2.release.format || "binary").toLowerCase();
       if (!canInstall() || job2.streamTried || job2.written || job2.output || !STREAMABLE.includes(format) || !options?.url || options.pieces) return false;
@@ -1543,6 +1544,17 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
       if (!kind && !named) return;
       if (named) console.log(`[download-queue] headers name no format; the file's name says ${named}`);
       const artifact2 = formats.detected(job2.release, job2.root, kind || named);
+      if (job2.release.bbAddon) {
+        // Keep the detected extension but do not auto-install, mount or extract a standalone add-on.
+        const directory = job2.artifact.directory;
+        const destination = directory + "/" + artifact2.destination.split("/").pop();
+        if (destination === job2.downloadDestination) return;
+        if (fs.exists(destination)) throw new Error("Add-on file already exists.");
+        job2.routing = { ...artifact2, directory, destination, nextAction: "downloaded" };
+        change();
+        finishRouting(job2);
+        return;
+      }
       if (artifact2.nextAction === "extraction-required") {
         job2.artifact = { ...job2.artifact, format: kind, nextAction: artifact2.nextAction };
         return;

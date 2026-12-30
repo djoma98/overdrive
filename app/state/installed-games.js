@@ -109,7 +109,7 @@ export function watchInstalls(queue, onInstall) {
 
 /** A homebrew release carries its app's own version, not the console's content version, so it is never compared. */
 export function installCheck(fs, game, release) {
-  if (game.homebrew) return NOT_INSTALLED;
+  if (game.homebrew || (release?.source === "blackbox-extra" && release.bbAddon && release.format === "binary")) return NOT_INSTALLED;
   const installed = installedVersion(fs, releaseTitleId(game, release));
   if (!installed) return NOT_INSTALLED;
   const order = compareVersions(release?.version, installed.version);

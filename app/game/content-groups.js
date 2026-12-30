@@ -3,6 +3,7 @@ import { isDlc, isPatchOnly } from '../state/release-sets.js';
 export function contentKind(row) {
   const label = row.label || '';
   const category = String(row.category || '').toLowerCase();
+  if (row.bbAddon && ['dlc','backport','fix'].includes(category)) return category;
   if (category === 'backport' || category === 'unlock' || isPatchOnly(row) ||
       /\b(?:back[ -]*ports?|unlock(?:ed|er|s)?)\b/i.test(label)) return 'backport';
   if (category === 'dlc' || isDlc(row)) return 'dlc';

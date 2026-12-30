@@ -182,7 +182,7 @@ import { DownloadFormats, FileSystem, Platform, Text, View, motion } from '@ps5-
     // A converted download is really coming from the service: said beside its state here and in the
     // queue's row (downloads/DownloadRow.jsx), so the source on screen is not a lie.
     const via = clientOf(job2);
-    const installed = useMemo(() => release ? installedVersion(installedApps, releaseTitleId(game, release)) : null, [game.id, release?.id, download.status]);
+    const installed = useMemo(() => release && !release.bbAddon ? installedVersion(installedApps, releaseTitleId(game, release)) : null, [game.id, release?.id, download.status]);
     const installedLabel = installed ? versionLabel(installed.version) : "";
     const installedText = status !== "idle" || !installed ? null : installedLabel ? t2("installed.status", { version: installedLabel }) : t2("installed.statusNoVersion");
     const stateText = installedText ?? (via ? `${state} \xB7 ${t2("download.via", { service: via })}` : state);

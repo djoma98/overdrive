@@ -20,7 +20,9 @@ for alias in ('vik1ngfile.site', 'vik1ngf1le.online'):
     HOSTS[alias] = HOSTS['vikingfile.com']
 
 
-def normalize(row, title, *, live=False):
+EXTRAS = ('dlc', 'backport', 'fix')
+
+def normalize(row, title, *, live=False, extra=None):
     url = row.get('browserUrl') or row.get('url')
     if not isinstance(url, str) or len(url) > 1500 or re.search(r'[\x00-\x20\\]', url):
         return
@@ -42,7 +44,9 @@ def normalize(row, title, *, live=False):
         return
     if row.get('titleId', title) != title or row.get('platform', 'ps5') != 'ps5':
         return
-    if row.get('category', 'game') != 'game' or row.get('unavailableReason') or row.get('parts'):
+    if extra is None and row.get('category') in EXTRAS:
+        extra = row['category']
+    if (not extra and row.get('category', 'game') != 'game') or row.get('unavailableReason') or row.get('parts'):
         return
     filename = row.get('filename', '')
     label = row.get('label') or 'Base'
@@ -51,12 +55,15 @@ def normalize(row, title, *, live=False):
     if not re.fullmatch(r'[^/\\:\x00-\x1f]{1,190}', filename) or filename.startswith('.'):
         return
     info = ' '.join((filename, label, path, unquote(parsed.fragment)))
-    if re.search(r'\b(?:dlcs?|update|patch|fix|part\s*\d+|volume\s*\d+)\b|\.\d{3}$', info, re.I):
+    if extra:
+        if extra not in EXTRAS or flow == 'direct' or re.search(r'\b(?:part|volume)\s*\d+|[.](?:rar|zip|7z)\.\d{3}', info, re.I):
+            return
+    elif re.search(r'\b(?:dlcs?|update|patch|fix|part\s*\d+|volume\s*\d+)\b|\.\d{3}$', info, re.I):
         return
     if any(t != title for t in re.findall(r'(?:PPSA|CUSA)\d{5}', info.upper())):
         return
     version = str(row.get('version') or '').lower().removeprefix('v')
-    if not re.fullmatch(r'\d{1,3}(?:\.\d{1,4}){1,3}', version):
+    if (version or not extra) and not re.fullmatch(r'\d{1,3}(?:\.\d{1,4}){1,3}', version):
         return
     size = row.get('sizeBytes')
     if live and size is None:
@@ -74,13 +81,26 @@ def normalize(row, title, *, live=False):
                 format=fmt, provider=provider, flow=flow, url=clean, requiresBrowser=flow != 'direct')
     if flow != 'direct':
         item['browserUrl'] = clean
+    if extra:
+        item.update(bbAddon=True, category=extra, format='binary', filename=title+'-'+extra+'-'+rid+'.binary')
     if row.get('archivePassword'):
         return
     return item
 
 
 def live_item(link, title):
-    if not isinstance(link, dict) or link.get('kind'):
+    if not isinstance(link, dict):
+        return
+    kind = link.get('kind')
+    if kind in EXTRAS:
+        name = link.get('name') or kind.upper()
+        if not isinstance(name,str) or re.search(r'[\x00-\x1f]|\bmod\b',name,re.I): return
+        versions = re.findall(r'\bv(\d{1,3}\.\d{3}(?:\.\d{3})?)\b',name,re.I)
+        if len(set(versions))>1: return
+        row = dict(label=name, url=link.get('url'), version=next(iter(versions),''),
+                   format='binary', filename=title+'.binary', sizeBytes=link.get('sizeBytes'))
+        return normalize(row,title,live=True,extra=kind)
+    if kind:
         return
     name = link.get('name')
     if not isinstance(name, str) or re.search(r'[\x00-\x1f]|dlc|patch|update|back\s*port|\bfix\b|part\s*\d+|\bmod\b', name, re.I):
@@ -110,9 +130,11 @@ def read_feed(path, backup=False):
     records = []
     for game in games:
         title = game.get('id')
-        if game.get('category') != 'game' or not re.fullmatch('PPSA[0-9]{5}', str(title)):
+        if game.get('category') not in ('game', *EXTRAS) or not re.fullmatch('PPSA[0-9]{5}', str(title)):
             continue
         for link in game.get('links') or []:
+            if isinstance(link,dict) and not link.get('kind') and game['category'] in EXTRAS:
+                link = dict(link,kind=game['category'])
             item = live_item(link, title)
             if item:
                 records.append((title, item))
@@ -158,9 +180,13 @@ def supplement(groups, paths, directory, root):
         owners = defaultdict(set)
         for title, item in records:
             owners[mirror_key(item['url'])].add(title)
+        for source in paths:
+            for existing in json.loads((root / (source + '.json')).read_text()):
+                for field in ('browserUrl','url'):
+                    if existing.get(field): owners[mirror_key(existing[field])].add(source)
         for title, item in records:
             key = mirror_key(item['url'])
-            if title in paths and key not in known and len(owners[key]) == 1:
+            if title in paths and (key not in known or item.get("bbAddon")) and len(owners[key]) == 1:
                 groups[title].append(item)
         return
     print('::warning::No live or backup feed available. Using static BlackBox mirrors.')
@@ -198,11 +224,13 @@ def generate(archive, root=ROOT, directory=None):
         base = json.loads((root / (title + '.json')).read_text())
         def key(url):
             return re.sub(r'^https?://(?:www\.)?', '', url.split('#')[0]).rstrip('/')
-        seen = {key(v.get(field) or '') for v in base for field in ('url', 'browserUrl')}
+        original = {key(v.get(field) or '') for v in base for field in ('url', 'browserUrl')}
+        seen = set()
         extra = []
         for item in rows:
             k = key(item['url'])
-            if k in seen or not any(
+            if k in seen or (k in original and not item.get('bbAddon')): continue
+            if not item.get('bbAddon') and not any(
                 v.get('titleId', title) == title and
                 str(v.get('version')).lower().removeprefix('v') == item['version']
                 for v in base

@@ -22,7 +22,7 @@ import { isDlcPack, isPatchOnly, releaseSets } from './release-sets.js';
         // A DLC pack (the scene's dlc_emu kits) or a backport's files alone go too: nothing on the
         // console installs them, so offering them only leads to a download that then says there was
         // nothing to install. A DLC in a PS5 package stays, as does anything holding the game itself.
-        releases = releaseSets(parsed.filter((release) => !pausedSource(release) && !isDlcPack(release) && !isPatchOnly(release)).map((release) => ({
+        releases = releaseSets(parsed.filter((release) => !pausedSource(release) && ((release.source === 'blackbox-extra' && release.bbAddon === true) || (!isDlcPack(release) && !isPatchOnly(release)))).map((release) => ({
           titleId,
           ...release,
           platform: String(release.platform || "").toLowerCase() === "ps5" ? "ps5"

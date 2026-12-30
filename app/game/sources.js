@@ -49,6 +49,7 @@ import { formatBytes } from '../state/size.js';
   // console), so a "works on your firmware" verdict could be wrong either way. The firmware a source
   // needs is shown where the player checks it themselves (game details, the download tips).
   function compatibility(release) {
+    if (release.bbAddon) return {tone:"info", text:"Download only · Check region and version"};
     if (isPatchOnly(release)) return { tone: "warn", text: t("sources.status.patch") };
     if (isDlc(release)) return { tone: "info", text: t("sources.status.dlc") };
     return null;
@@ -101,7 +102,7 @@ import { formatBytes } from '../state/size.js';
   // at once: the question comes first when the label says PKG, and for any PS4 game, whose files are
   // PKGs unless the source names an archive or an image. Either answer is harmless to another file.
   var asksWhere = (release) => {
-    if (!release || release.parts) return false;
+    if (!release || release.parts || release.bbAddon) return false;
     const format = String(release.format || "").toLowerCase();
     if (["pkg", "fpkg"].includes(format)) return true;
     if (format !== "binary") return false;
@@ -110,6 +111,7 @@ import { formatBytes } from '../state/size.js';
     return (release.platform === "ps4" || /^CUSA/i.test(release.titleId || release.filename || "")) && !/exfat|ffpfsc?|\b(?:rar|7z|zip)\b/i.test(named);
   };
   var ranked = (release, index) => ({ release, index, rank: [
+    release.bbAddon ? 1 : 0,
     isDlc(release) ? 1 : 0,
     blocked(release) ? 1 : 0,
     isPatchOnly(release) ? 1 : 0,

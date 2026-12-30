@@ -25,8 +25,8 @@ import { FocusScope, Image, Text, View, VirtualList, useIsFocused } from '@ps5-r
   var CARD_HEIGHT = 243 + DETAILED_CAPTION;
   var FIRST = COLUMNS * 3;
   var STEP = 3;
-  var AHEAD = [2, 5];
-  var SETTLE_MS2 = 200;
+  var AHEAD = [2, 3];
+  var SETTLE_MS2 = 450;
   var fetched = /* @__PURE__ */ new Set();
   var settle2 = null;
   var coverBox = { width: px(CARD_WIDTH), height: px(Math.round(CARD_WIDTH * 4 / 3)), resizeMode: "cover" };

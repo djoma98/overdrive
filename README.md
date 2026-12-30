@@ -1,6 +1,6 @@
 # Overdrive · Debrid-Link + TorBox edition
 
-This unofficial fork of [MyLuxy's Overdrive 1.2.0](https://github.com/MyLuxy/overdrive/tree/2c6311ac57a15d1a9ed15577558b1ca894486220) supports Debrid-Link and TorBox together. The layout stays familiar with muted, pre-blurred lighting and translucent panels. There is no live blur pass. The project keeps the original Overdrive name, title ID, catalog, local file handling and qBittorrent option. It adds no firmware patches. Upstream lists firmware through 14.23. Treat 14.42 as unverified.
+This unofficial fork of [MyLuxy's Overdrive 1.2.0](https://github.com/MyLuxy/overdrive/tree/2c6311ac57a15d1a9ed15577558b1ca894486220) supports Debrid-Link and TorBox together. The layout stays familiar with muted, pre-blurred lighting and translucent panels. There is no live blur pass. The project keeps the original Overdrive name, title ID, local file handling and qBittorrent option. It adds no firmware patches. Upstream lists firmware through 14.23. Treat 14.42 as unverified.
 
 ## Get the right build
 
@@ -54,7 +54,9 @@ Older jobs or remote requests without a provider choice use the preferred accoun
 
 ### BlackBox game catalog
 
-The Actions build replaces the original game catalog with BlackBox metadata for PS4 and PS5. The app streams the referenced artwork in JPEG, PNG or WebP and keeps the BlackBox badge. Some editions or links from upstream can disappear. Homebrew and the app updater stay independent.
+The Actions build replaces the original game catalog with BlackBox metadata for PS4 and PS5. The app streams the referenced artwork in JPEG, PNG or WebP and keeps the BlackBox badge. The source picker lists paused providers, unverified files and conflicting volumes under **Unavailable**. These rows are informational. The build log compares the current feed to the picker by title ID and link, including multipart files. Selectable means the app can offer the source. It does not confirm that the file is still online.
+
+Settings shows the active revision and the last check. Refreshing retries missing posters and checks for catalog and artwork changes. A failed hero image falls back to screenshots and then cover art. If a catalog update is pending, finish transfers and restart the console. Before an in-app folder update, finish transfers and USB moves. The updater checks that the background service stopped before replacing files. For a manual folder replacement, close the app and stop the service first. Homebrew and the app updater stay independent.
 
 Use **Settings → Refresh catalog** to check for updates. Finish active downloads before restarting the console to activate a staged update. See [catalog updates and artwork](docs/blackbox-sync.md) for the schedule, scope and recovery behavior.
 

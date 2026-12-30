@@ -32,3 +32,17 @@ test('stalls on the last URL retry with bounded attempts, deferred cards cancel 
   const b=fixture('d',['one']);b.request.onError({nativeEvent:{error:'image registry is full'}});
   b.tick();assert.equal(b.request.uri,'one');b.stop();assert.equal(b.tasks.size,0);
 });
+test('reacquisition failure after a successful load advances to another poster',()=>{
+  const a=fixture('late',['cover','other']),old=a.request;
+  old.onLoad();old.onError();
+  assert.equal(a.request.uri,'other');
+  old.onError();a.request.onLoad();assert.equal(a.tasks.size,0);a.stop();
+});
+test('manual refresh revives exhausted cards without reloading good ones',async()=>{
+  const {refreshCovers}=await import('./cover-loader.js');
+  const a=fixture('gone',['only']),b=fixture('good',['good']);
+  b.request.onLoad();
+  for(let i=0;i<5;i++)a.tick();
+  refreshCovers();assert.equal(a.request.uri,'only');assert.equal(b.values.length,1);
+  a.stop();b.stop();
+});

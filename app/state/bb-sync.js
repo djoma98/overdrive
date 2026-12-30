@@ -15,6 +15,7 @@ export function createSync(fs,http,downloads,archives,dir,headless,bundled,now=D
     fs.rename(target+'.tmp',target);
   }
   const live=()=>{const s=get(status);return s&&!s.stopped&&Math.abs(now()-s.heartbeat)<15000?s:null;};
+  let revision=bundled;
   function read(id,verify=false) {
     if(!hash(id)||id===bundled)return null;
     const base=root+'/'+id;
@@ -24,6 +25,7 @@ export function createSync(fs,http,downloads,archives,dir,headless,bundled,now=D
     const files=json(base+'/data/catalog/index.json');
     if(files.format!==1||!files.files)throw Error('Missing catalog index');
     const packs=new Set();
+    let count=0;
     index.chunks.forEach((group,n)=>{
       if(group!=='games'&&group!=='twins')throw Error('Bad group');
       const chunk=json(base+'/titles-'+n+'.json');
@@ -36,11 +38,12 @@ export function createSync(fs,http,downloads,archives,dir,headless,bundled,now=D
           if(!/^pack-\d{4,6}\.json$/.test(pack))throw Error('Missing entry');
           packs.add(pack);
         }
-        result.formats[g.id]=g.bbFormats;
-        result[group].push(g);
+        count++;
+        result.formats[g.id]=verify?true:g.bbFormats;
+        if(!verify)result[group].push(g);
       }
     });
-    if(result.games.length+result.twins.length!==index.count)throw Error('Incomplete titles');
+    if(count!==index.count)throw Error('Incomplete titles');
     for(const pack of packs) {
       const file=base+'/data/catalog/'+pack;
       if(!fs.exists(file)) throw Error('Missing pack');
@@ -57,6 +60,8 @@ export function createSync(fs,http,downloads,archives,dir,headless,bundled,now=D
       }
     }
     if(verify&&Object.keys(files.files).length) throw Error('Incomplete pack');
+    if(verify)return count;
+    revision=id;
     return result;
   }
   function load() {
@@ -99,7 +104,7 @@ export function createSync(fs,http,downloads,archives,dir,headless,bundled,now=D
     fs.mkdir(root,{recursive:true});
     const active=get(path('active'))||{}, previous=get(path('pending'))?.id;
     const current=active.id||bundled;
-    if(id!==bundled) {
+    if(id!==bundled && !([current,previous].includes(id) && meta.verified===id && fs.exists(root+'/'+id+'/index.json'))) {
       const target=root+'/'+id;
       if(!fs.exists(target)) {
         const zip=root+'/update.zip',stage=root+'/staging';
@@ -111,22 +116,30 @@ export function createSync(fs,http,downloads,archives,dir,headless,bundled,now=D
       }
       try {
         const candidate=read(id,true);
-        if(candidate.games.length+candidate.twins.length!==m.count)throw Error('Wrong count');
+        if(candidate!==m.count)throw Error('Wrong count');
       }catch(e){if(![active.id,active.previous,previous].includes(id))await fs.removeAsync(target);throw e;}
     }
     if(current!==id)write('pending',{id});
     else if(previous)fs.remove(path('pending'));
-    write('meta',{checked:now(),tag:res.headers?.etag,count:m.count,generated:m.generated});
+    const delta=m.count-(meta.count||m.count);
+    console.log('[BB] verified '+id.slice(0,8)+' titles='+m.count+' change='+delta+' DLC='+Number(m.stats?.dlc||0)+' covers='+Number(m.stats?.covers||0));
+    write('meta',{verified:id,delta,checked:now(),tag:res.headers?.etag,count:m.count,generated:m.generated});
     try {
       for(const file of fs.readDir(root))if(hash(file.name)&&![id,active.id,active.previous].includes(file.name))
         await fs.removeAsync(root+'/'+file.name);
     }catch{}
     return current===id?'Up to date':'Ready · restart console';
   }
+  function details() {
+    const meta=get(path('meta'));
+    const date=meta?.checked ? new Date(meta.checked).toISOString().slice(0,16).replace('T',' ')+' UTC' : 'No successful check yet';
+    const count=meta?.count ? ' · '+meta.count+' titles'+(meta.delta?' ('+(meta.delta>0?'+':'')+meta.delta+')':''):'';
+    return 'Active '+String(revision||'local').slice(0,8)+' · '+date+count+(get(path('pending'))?' · Restart pending':'');
+  }
   function label() {
     const meta=get(path('meta'));
     if(get(path('pending')))return 'Refresh catalog · restart pending';
-    return meta?.checked?'Refresh catalog · '+new Date(meta.checked).toISOString().slice(0,10)+' · '+meta.count:'Refresh catalog';
+    return 'Refresh catalog · '+String(revision||'local').slice(0,7)+(meta?.checked?' · '+meta.count+(meta.delta?' ('+(meta.delta>0?'+':'')+meta.delta+')':''):'');
   }
-  return {load,refresh,label};
+  return {load,refresh,label,details};
 }

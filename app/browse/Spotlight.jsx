@@ -39,11 +39,18 @@ import { AnimatePresence, Image, Text, View, motion } from '@ps5-react/core';
       const id = setTimeout(() => setShown(game), 20);
       return () => clearTimeout(id);
     }, [game, shown]);
-    if (!shown.art.hero) return null;
+    return (0,jsx)(SlideImage,{shown},shown.id);
+  }
+  function SlideImage({shown}) {
+    const [failed,setFailed]=useState([]);
+    const uri=failed.length===0 && shown.art.hero || [shown.art.hero,...(shown.shots||[]).map(s=>s.url),shown.art.cover,...(shown.art.coverFallbacks||[])]
+      .find(url=>url && !failed.includes(url));
+    if(!uri)return null;
     return /* @__PURE__ */ (0, jsx)(
       Image,
       {
-        source: { uri: shown.art.hero },
+        source: { uri },
+        onError:()=>setFailed(old=>old.includes(uri)?old:[...old,uri]),
         resizeMode: "cover",
         style: [{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderRadius: 18 }, shown.art.tint ? { ...ART, backgroundColor: shown.art.tint } : ART]
       }

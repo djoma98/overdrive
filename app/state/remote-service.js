@@ -36,7 +36,7 @@ export function createServiceClient({fs,packages,notify=()=>{},now=Date.now,slee
       for(let waited=now();;await sleep(100)) {
         const reply=mailbox.response(id),status=mailbox.status();
         if(reply&&!reply.ok){diagnostics.emit('service.stopRefused',{error:reply.error});throw new Error(busy());}
-        if(reply||!status||status.stopped||now()-status.heartbeat>=5000)break;
+        if(status?.stopped)break;
         if(now()-waited>=10000)throw new Error('The older Overdrive service did not stop. Restart your PS5, then reopen Overdrive.');
       }
     }catch(error){pausedForReplacement=false;replacementFailure=error.message;throw error;}
@@ -59,6 +59,11 @@ export function createServiceClient({fs,packages,notify=()=>{},now=Date.now,slee
       const started=now();
       if(older)await replaceOlderService(state);
       if(mailbox.status()?.stopped)await sleep(1000);
+      const check=mailbox.status();
+      if(check&&!check.stopped&&now()-check.heartbeat<5000){
+        if(expected&&check.identity!==expected)throw new Error(MISMATCH);
+        state=check;return;
+      }
       await packages.startService();
       diagnostics.emit('loader.ready',{durationMs:now()-started});
       for(let i=0;i<100;i++){
@@ -94,6 +99,18 @@ export function createServiceClient({fs,packages,notify=()=>{},now=Date.now,slee
   },500);
   void ensure().catch(()=>{});
   return {request,ensure,dispose(){clearInterval(timer);listeners.clear();},get state(){return state;},get error(){return failure;},subscribe(listener){listeners.add(listener);listener(state);return()=>listeners.delete(listener);}};
+}
+export async function stopForUpdate() {
+  if(!serviceAvailable())return;
+  const box=createMailbox(FileSystem,DIRECTORY+'/ipc',createDiagnostics('app.update'));
+  const status=box.status();
+  if(!status||status.stopped)return;
+  if(status.awake||Date.now()-status.heartbeat>=5000)
+    throw new Error('Wait for transfers to finish and reopen Overdrive before updating.');
+  if(!client)throw new Error('Reopen Overdrive to verify the service before updating.');
+  await client.request('service.stop');
+  await new Promise(resolve=>setTimeout(resolve,1100));
+  if(!box.status()?.stopped)throw new Error('Service still running. Update cancelled.');
 }
 export function createServiceQueue(control) {
   // A busy drive can hold the service's status back for longer than the heartbeat allows. Its downloads

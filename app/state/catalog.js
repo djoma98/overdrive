@@ -24,6 +24,7 @@ import { FileSystem, Image } from '@ps5-react/core';
     Object.assign(formatIndex,snapshot.formats);
     features.splice(0,features.length,...new Set([...games,...twins].flatMap(g=>g.features)));
   }
+  console.log('[BB] loaded '+(snapshot?'snapshot':'bundled')+' titles='+(games.length+twins.length));
   const root=snapshot?.base||'/app0';
   var dataFileText=createCatalogReader(path=>FileSystem.readFile(root+'/'+path),{
     exists:path=>FileSystem.exists(root+'/'+path)
@@ -80,13 +81,14 @@ import { FileSystem, Image } from '@ps5-react/core';
   // host is MediaFire); an edition with no source is never offered. The data stays: a game that gains
   // a source shows again. The lists are the data module's own arrays, which every screen reads after
   // this module has run.
-  var playable = (game) => game.providers?.length > 0 && !game.providers.every(pausedFilter);
+  var playable = (game) => game.bbListed || game.providers?.length > 0 && !game.providers.every(pausedFilter);
   var playableWorks = new Set([...games, ...twins].filter((game) => playable(game) && game.work != null).map((game) => game.work));
   var hidden = (game, listed2) => !playable(game) && (!listed2 || !playableWorks.has(game.work));
   for (const list of [games, twins])
     for (let index = list.length - 1; index >= 0; index--)
       if (hidden(list[index], list === games)) list.splice(index, 1);
   var entries = [...games, ...twins];
+  console.log('[BB] indexed '+entries.length);
   var _a;
   for (const game of entries) {
     Object.setPrototypeOf(game, Entry);
@@ -120,7 +122,7 @@ import { FileSystem, Image } from '@ps5-react/core';
   function warmCovers() {
     const icons = homebrewApps().map((app) => app.art.cover).filter(Boolean);
     // Leave the transfer slots and disk cache available for on-screen requests.
-    Image.warm([...new Set([...icons.slice(0, 12), ...sortGames(games, "relevance").filter((game) => game.art.cover).slice(0, 24).map((game) => game.art.cover)])]);
+    Image.warm([...new Set([...icons.slice(0, 2), ...sortGames(games, "relevance").filter((game) => game.art.cover).slice(0, 6).map((game) => game.art.cover)])]);
   }
   var SORTS = [
     // New releases first: the library's sort menu opens on it.

@@ -1,6 +1,10 @@
 // Share successful locations, never decoded images or permanent failures.
 const listeners = new Map();
 const preferred = new Map();
+export function refreshCovers() {
+  preferred.clear();
+  for(const group of listeners.values()) for(const notify of [...group]) notify(null);
+}
 export function coverLoader(key, candidates, show, clock = {setTimeout, clearTimeout}) {
   const urls = [...new Set(candidates.filter(Boolean))];
   let timer, stopped = false, generation = 0, round = 0, transient = 0;
@@ -21,7 +25,13 @@ export function coverLoader(key, candidates, show, clock = {setTimeout, clearTim
     }
     const url = current;
     function fail(event) {
-      if (id !== generation || stopped || loaded) return;
+      if (id !== generation || stopped) return;
+      if (loaded) {
+        loaded=false;
+        if(preferred.get(key)===url) preferred.delete(key);
+        round=0;
+        transient=0;
+      }
       cancel();
       if (/registry is full/i.test(event?.nativeEvent?.error || '') && transient++ < 3) {
         generation++;
@@ -31,7 +41,7 @@ export function coverLoader(key, candidates, show, clock = {setTimeout, clearTim
       }
       load();
     }
-    timer = clock.setTimeout(fail, 15000);
+    timer = clock.setTimeout(()=>{if (!loaded) fail();}, 15000);
     show({uri:url, attempt:id, onError:fail, onLoad(){
       if (stopped || id !== generation || loaded) return;
       loaded = true;
@@ -49,6 +59,7 @@ export function coverLoader(key, candidates, show, clock = {setTimeout, clearTim
     load();
   }
   function notify(url) {
+    if (url===null && !loaded) { round=0; transient=0; restart(); return; }
     if (!loaded && url !== current && urls.includes(url)) restart(url);
   }
   if (urls.length) {

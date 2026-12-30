@@ -139,7 +139,9 @@ import { Http, Text, View, useIsFocused } from '@ps5-react/core';
   function SourcePicker({ title, releases, selected, submit, editions = [], current, onEdition, onClose }) {
     const { jobs } = useJobs();
     const recommended = preferredRelease(releases);
-    const sections = contentGroups(sourceSections(releases));
+    const raw = sourceSections(releases);
+    const sections = contentGroups(raw);
+    const notes = [...(releases.notes || []),...raw.filter(s=>s.group==='unavailable').flatMap(s=>s.items.map(i=>i.release))];
     const pick2 = (index) => {
       submit(index);
       onClose();
@@ -159,7 +161,14 @@ import { Http, Text, View, useIsFocused } from '@ps5-react/core';
       ) : null,
       sections.map(({group,items}) => (0, jsx)(Section2, {
         jobs, group, items, selected, recommended, onPick: pick2
-      }, group))
+      }, group)),
+      notes.length > 0 && (0,jsxs)(View,{style:{gap:10},children:[
+        (0,jsx)(Text,{style:{color:'#afb8c7',fontSize:21},children:'Unavailable · '+notes.length}),
+        ...notes.map(r=>(0,jsx)(View,{onPress:()=>{},style:s=>({padding:14,borderRadius:12,backgroundColor:s.focused?'#33394a':'#171b24'}),children:
+          (0,jsx)(Text,{style:{fontSize:20,color:'#ccd4df'},children:
+            'BB · '+(r.category || 'game').toUpperCase()+' · '+r.provider+' · '+r.label+'\n'+(r.reason || r.unavailableReason)})
+        },r.id))
+      ]})
     ] }) });
   }
 

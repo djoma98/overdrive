@@ -11,7 +11,7 @@ const NEW = 'new-build-identity';
 const OLD = 'old-build-identity';
 
 /** A fake console where an older service answers the mailbox the way remote/service/main.js does. */
-function world({running: current = OLD, jobs = [], installing = false, started = NEW, stopError = '', silentStop = false} = {}) {
+function world({running: current = OLD, jobs = [], installing = false, started = NEW, stopError = '', ackOnly = false, silentStop = false} = {}) {
   const files = new Map([['/app0/overdrive-service.receipt.json', JSON.stringify({identity: NEW})]]);
   const sent = [], notices = [], events = [];
   let clock = 1_000_000, running = {identity: current, jobs: jobs.map((job) => ({...job}))}, starts = 0;
@@ -35,6 +35,7 @@ function world({running: current = OLD, jobs = [], installing = false, started =
         if (job) job.state = 'paused';
         respond(request.id, {ok: true, value: null});
       } else if (request.method === 'service.stop') {
+        if (ackOnly) {respond(request.id,{ok:true});continue;}
         if (silentStop) continue;
         if (awake()) respond(request.id, {ok: false, error: 'Pause active downloads before stopping the service.'});
         else if (stopError) respond(request.id, {ok: false, error: stopError});
@@ -139,5 +140,13 @@ test('a matching identity is used as is', async () => {
     assert.deepEqual(methods(w), []);
     assert.equal(w.starts, 0);
     assert.deepEqual(w.notices, []);
+  } finally {w.client.dispose();}
+});
+
+test('a stop reply alone cannot authorize a second instance',async()=>{
+  const w=world({ackOnly:true});
+  try {
+    await assert.rejects(w.client.ensure(),/did not stop/);
+    assert.equal(w.starts,0);
   } finally {w.client.dispose();}
 });

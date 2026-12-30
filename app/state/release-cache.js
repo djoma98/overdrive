@@ -22,13 +22,32 @@ import { isDlcPack, isPatchOnly, releaseSets } from './release-sets.js';
         // A DLC pack (the scene's dlc_emu kits) or a backport's files alone go too: nothing on the
         // console installs them, so offering them only leads to a download that then says there was
         // nothing to install. A DLC in a PS5 package stays, as does anything holding the game itself.
-        releases = releaseSets(parsed.filter((release) => !pausedSource(release) && ((release.source === 'blackbox-extra' && release.bbAddon === true) || (!isDlcPack(release) && !isPatchOnly(release)))).map((release) => ({
+        const notes = [];
+        releases = releaseSets(parsed.filter(release => {
+          const paused = pausedSource(release);
+          const filtered = !(release.source === 'blackbox-extra' && release.bbAddon === true) &&
+            (isDlcPack(release) || isPatchOnly(release));
+          if (release.bbCatalog && (paused || filtered || (release.unavailableReason && release.provider !== "Archive.org"))) {
+            notes.push({...release, reason: paused ? 'Provider paused' : release.unavailableReason || 'Unsupported format'});
+            return false;
+          }
+          return !paused && !filtered;
+        }).map((release) => ({
           titleId,
           ...release,
           platform: String(release.platform || "").toLowerCase() === "ps5" ? "ps5"
             : String(release.platform || "").toLowerCase() === "ps4" ? "ps4"
             : (release.titleId || titleId).startsWith("PPSA") ? "ps5" : "ps4"
         })));
+        if(releases.some(r=>r.parts)) {
+          const accounted = new Set(notes.map(r=>r.id));
+          for(const r of releases) {
+            accounted.add(r.id);
+            for(const part of r.parts||[])for(const source of part.sources)accounted.add(source.id);
+          }
+          for(const r of parsed)if(r.bbCatalog&&!accounted.has(r.id))notes.push({...r,reason:'Conflicting multipart volume'});
+        }
+        if (notes.length) Object.defineProperty(releases, 'notes', {value:notes});
         if (games2.size === KEPT2) games2.delete(games2.keys().next().value);
       }
       games2.delete(file);

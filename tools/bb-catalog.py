@@ -6,7 +6,7 @@ from blackbox import live_item, mirror_key, EXTRAS
 from datetime import datetime, timezone
 
 ID=re.compile(r'(?:CU|PP)SA[0-9]{5}')
-HOSTS=set("""vikingfile.com akirabox.com 1fichier.com mediafire.com filekeeper.net datanodes.to archive.org buzzheavier.com akirabox.to datavaults.co gofile.io ranoz.gg rapidgator.net vik1ngfile.site filecrypt.cc link-vault.org rootz.so transfer.it mega.nz github.com urlvanish.com fuckingfast.net fileditchfiles.st tinyurl.com theditch.st 1024terabox.com ts.buzzheavier.com datanodes.co vik1ngf1le.online""".split())
+HOSTS=set("""mocha.my superpsx.com itsfileditchfiles.st fileditchalbums.st keepshield.org disk.yandex.ru vault14.link-vault.org nextport-dl.a-fzc17.workers.dev pippo26442999.github.io vikingfile.com akirabox.com 1fichier.com mediafire.com filekeeper.net datanodes.to archive.org buzzheavier.com akirabox.to datavaults.co gofile.io ranoz.gg rapidgator.net vik1ngfile.site filecrypt.cc link-vault.org rootz.so transfer.it mega.nz github.com urlvanish.com fuckingfast.net fileditchfiles.st tinyurl.com theditch.st 1024terabox.com ts.buzzheavier.com datanodes.co vik1ngf1le.online""".split())
 def text(obj):
     return json.dumps(obj,ensure_ascii=False,separators=(',',':'),allow_nan=False)
 def valid(url):
@@ -38,6 +38,9 @@ def compile_data(archive,feeds,out):
         games[i]=g
         if twin: twins.add(i)
         else: twins.discard(i)
+    index={}
+    logos=set()
+    counts=collections.Counter()
     def add(i,r):
         if not isinstance(r,dict) or not ID.fullmatch(i) or not valid(r.get('url')) or (r.get('browserUrl') and not valid(r['browserUrl'])):return
         if not re.fullmatch(r'[a-zA-Z0-9_.-]{1,180}',str(r.get('id') or '')) or not re.fullmatch(r'[^/\\:\x00-\x1f]{1,220}',r.get('filename') or '') or r['filename'].startswith('.'):return
@@ -54,15 +57,27 @@ def compile_data(archive,feeds,out):
         url=r.get('browserUrl') or r['url']
         u=urlsplit(url)
         key=(mirror_key(url),u.query,u.fragment if u.netloc in ('link-vault.org','mega.nz') else '')
-        if key in keys[i] or r['id'] in ids[i]:return
+        if key in keys[i]:
+            prev=index[i,key]
+            if r.get('bbExplicit') and not prev.get('bbExplicit'):
+                prev.update(category=r['category'],bbAddon=True,bbExplicit=True,source='blackbox-extra',label=r['label'])
+            counts['duplicate']+=1
+            return
+        if r['id'] in ids[i]:
+            r=dict(r,id='bb'+hashlib.sha256((i+url).encode()).hexdigest()[:24])
+            if r['id'] in ids[i]:raise ValueError('Duplicate source ID')
         keys[i].add(key);ids[i].add(r['id'])
-        rows[i].append(dict(r,bbCatalog=True))
+        index[i,key]=dict(r,bbCatalog=True)
+        rows[i].append(index[i,key])
     block=False
     for line in native.splitlines():
         if line.strip().startswith('var twins ='):block=True
         if not line.strip().startswith('{'):continue
+        asset='"logo": gtaViLogo' in line
         line=re.sub(r'\\x([\da-fA-F]{2})',r'\\u00\1',line.strip().rstrip(',').replace('"logo": gtaViLogo','"logo": null'))
-        game(json.loads(line),block)
+        entry=json.loads(line)
+        if asset:logos.add(entry['id'])
+        game(entry,block)
     if len(games)<4000:raise ValueError('Native index incomplete')
     delta=feed('delta')
     if not isinstance(delta.get('games'),list) or not isinstance(delta.get('releases'),dict):raise ValueError('Missing delta')
@@ -92,22 +107,41 @@ def compile_data(archive,feeds,out):
         if obj.get('description') and not pages.get(i,{}).get('summary'):
             pages.setdefault(i,dict(about=[],shots=[]))['summary']=str(obj['description'])[:1800]
     def link(i,l):
-        if not isinstance(i,str) or not i.startswith('PPSA') or not ID.fullmatch(i) or not isinstance(l,dict):return
-        item=live_item(l,i)
-        if not item and not l.get('kind') and re.search(r'\b(?:full|game|base|fpkg|exfat|dump|folder|zstd)\b',str(l.get('name')),re.I) and not re.search(r'dlc|patch|update|fix|backport|part\s*\d|mod',str(l.get('name')),re.I):
+        if not isinstance(i,str) or not ID.fullmatch(i) or not isinstance(l,dict) or i in removed:
+            counts['invalid or removed title']+=1
+            return
+        url=l.get('url')
+        if isinstance(url,str) and ' ' in url and url.startswith('https://'):
+            url=url.replace(' ','%20')
+            l=dict(l,url=url)
+        if not valid(url):
+            counts['invalid URL or unapproved host']+=1
+            return
+        label=re.sub(r'[\x00-\x1f]',' ',str(l.get('name') or l.get('kind') or 'Game'))[:180]
+        kind=l.get('kind')
+        item=live_item(l,i) if i.startswith('PPSA') else None
+        if i.startswith('PPSA') and not item and not l.get('kind') and re.search(r'\b(?:full|game|base|fpkg|exfat|dump|folder|zstd)\b',str(l.get('name')),re.I) and not re.search(r'dlc|patch|update|fix|backport|part\s*\d|mod',str(l.get('name')),re.I):
             # No invented version. Keep explicit full-game labels without version numbers.
             from blackbox import normalize
             item=normalize(dict(url=l.get('url'),label=l.get('name'),version='',filename=i+'.binary',format='binary'),i,live=True,allow_missing=True)
             if item:
-                if item['flow']=='direct':return
+                if item['flow']=='direct':item['unavailableReason']='Unverified direct file'
                 item.update(version='',filename=i+'-'+item['id']+'.binary')
-        if item:add(i,item)
+        if not item:
+            host=urlsplit(url).netloc.lower().removeprefix('www.')
+            rid='bb'+hashlib.sha256((i+url).encode()).hexdigest()[:20]
+            item=dict(id=rid,titleId=i,platform='ps4' if i.startswith('CU') else 'ps5',provider=host,
+                      category=kind if kind in EXTRAS else 'game',label=label,filename=i+'-'+rid+'.binary',
+                      format='binary',version='',flow='browser',requiresBrowser=True,url=url,browserUrl=url,
+                      unavailableReason='Unverified file or unsupported host')
+        if kind in EXTRAS:item.update(bbExplicit=True,bbAddon=True,source='blackbox-extra',category=kind)
+        add(i,item)
     live=feed('live')
     if len(live.get('games',[]))<1500 or live.get('count')!=len(live['games']):live=feed('backup').get('catalog',{})
     if len(live.get('games',[]))<1500 or live.get('count')!=len(live['games']):raise ValueError('Incomplete live and backup feeds')
     for g in live['games']:
         i=g.get('id')
-        if g.get('category')=='game':register(i,g)
+        if i not in games or g.get('category')=='game':register(i,g)
         for l in g.get('links',[]):
             if g.get('category') in EXTRAS:l=dict(l,kind=g['category'])
             link(i,l)
@@ -121,7 +155,8 @@ def compile_data(archive,feeds,out):
         for obj in data(name):
             i=obj.get('titleId')
             if obj.get('category','game')=='game':register(i,obj)
-            for l in obj.get('downloadLinks') or []:link(i,l)
+            for l in obj.get('downloadLinks') or []:
+                link(i,dict(l,kind=obj['category']) if obj.get('category') in EXTRAS else l)
     names={x['id']:x for x in data('games')}
     for name in ['catalogue-ps4','catalogue-v2','catalog','releases']:
         for r in data(name):
@@ -147,8 +182,15 @@ def compile_data(archive,feeds,out):
     for i,g in games.items():
         group=rows[i]
         base=[r for r in group if not r.get('bbAddon') and not r.get('unavailableReason')]
-        if not base and not g.get('work') and not any(r.get('bbAddon') for r in group):continue
+        if not group and not g.get('work'):
+            counts['no releases']+=1
+            continue
+        g['bbListed']=bool(group)
         art=g['art']
+        if i in logos and not art.get('logo'):art['localLogo']='gtaViLogo'
+        shots=[s.get('url') for s in pages.get(i,{}).get('shots',[]) if isinstance(s,dict)]
+        if not str(art.get('hero') or '').startswith('https://'):
+            art['hero']=next((u for u in shots if isinstance(u,str) and u.startswith('https://')),None)
         options=[art.get('cover'),*(art.get('coverFallbacks') or []),*artwork.get(i,[]),*linked.get(g.get('work'),[])]
         options=list(dict.fromkeys(x for x in options if isinstance(x,str) and x.startswith('https://')))
         options.sort(key=lambda u: 3 if 'archive.org/' in u else 2 if 'pic0.webp' in u else 0 if 'icon0.webp' in u and not art.get('cover','') else 1)
@@ -164,6 +206,7 @@ def compile_data(archive,feeds,out):
         if known:output['formats'][i]=[k for k in ['pkg','exfat','ffpfs','archive'] if k in known]
         (out/'releases'/(i+'.json')).write_text(text(group))
         (out/'pages'/(i+'.json')).write_text(text(pages.get(i) or dict(about=[],summary='',shots=[])))
+    print('Import accounting',counts,'unmatched IDs',len(set(rows)-set(games)))
     print('Games',len(output['games']),'twins',len(output['twins']),'sources',sum(map(len,rows.values())))
     return output
 

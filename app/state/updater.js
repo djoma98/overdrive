@@ -20,7 +20,7 @@ import { formatBytes } from './size.js';
       if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
     return false;
   }
-  function createUpdater({ http, downloads, archives, fs, version: version2, feeds, asset, installDir, image, workDir, marker, now = Date.now }) {
+  function createUpdater({ beforeSwap, http, downloads, archives, fs, version: version2, feeds, asset, installDir, image, workDir, marker, now = Date.now }) {
     // Every feed is asked, a feed that fails is only said in the log, and the newest release among
     // those that answered is the update: GitHub being down, or gone, must not make an install that
     // could update look current. A release is still refused without its sha256, whichever feed
@@ -228,6 +228,7 @@ import { formatBytes } from './size.js';
       const pace = pacer(CHANGES_PER_FRAME);
       await openUp(staged, pace);
       await pace.step();
+      if(beforeSwap)await beforeSwap();
       fs.chmod(installDir, 511);
       await swap(staged, `${workDir}/previous`, pace);
       log(`v${update.version} moved into ${installDir}`);

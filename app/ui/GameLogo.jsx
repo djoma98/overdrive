@@ -2,6 +2,7 @@
 // reconstructed from the esbuild bundle in eboot.bin
 
 import '../assets/Inter-Regular.ttf';
+import localLogo from '../assets/gta-vi-logo.png';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { useLayoutEffect, useState } from 'react';
 import { Skeleton } from './Skeleton.jsx';
@@ -33,7 +34,7 @@ import { Image, Text } from '@ps5-react/core';
     );
   }
   function GameLogo({ game, width, height, area = width * height * 0.6, onReady }) {
-    const { logo } = game.art;
+    const logo = game.art.logo || (game.art.localLogo==='gtaViLogo' ? localLogo : null);
     const remote = /^https?:\/\//i.test(logo || "");
     const source = remote ? { uri: logo } : logo;
     const [loaded, setLoaded] = (0, useState)(null);

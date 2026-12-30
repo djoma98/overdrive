@@ -1,3 +1,4 @@
+import {refreshCovers} from './cover-loader.js';
 import {bbSync} from '../state/bb-runtime.js';
 import * as glass from '../ui/glass.js';
 // Settings, rebuilt as the PS5's own settings are: every entry a tile that shows its value, and
@@ -11,7 +12,7 @@ import * as glass from '../ui/glass.js';
 import '../assets/Inter-Regular.ttf';
 import '../assets/JetBrainsMono-Regular.ttf';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { chooseLanguage, languageChoice, systemLocale, useT } from '../i18n/index.js';
 import en from '../i18n/locales/en.json';
 import { useNavActions } from '../state/nav.jsx';
@@ -136,9 +137,18 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
     ] });
   }
 
+  function CatalogStatus() {
+    const [line,setLine]=useState(()=>bbSync.details());
+    useEffect(()=>{
+      const timer=setInterval(()=>setLine(bbSync.details()),5000);
+      return ()=>clearInterval(timer);
+    },[]);
+    return (0,jsx)(Text,{style:{fontSize:18,color:'#c1c9d4',marginTop:12},children:line});
+  }
   function RefreshCatalog() {
-    const [label,setLabel]=useState(()=>bbSync.label());
+    const [label,setLabel]=useState('Refresh catalog & art');
     return (0,jsx)(Button2,{label,focusKey:'settings:catalog',onPress:async()=>{
+      refreshCovers();
       setLabel('Checking catalog…');
       setLabel(await bbSync.refresh(true));
     }});
@@ -147,6 +157,7 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
   function Home({ ctx, t2, onOpen }) {
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, paddingTop: 34, paddingHorizontal: PAGE_PAD }, children: [
       /* @__PURE__ */ (0, jsxs)(View, { style: { height: 60, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, children: [/* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 44, fontWeight: 600, color: colors.fg, letterSpacing: -1.2 }, children: t2("settings.title") }), (0, jsx)(RefreshCatalog, {}), (0, jsx)(Button2, {label:"Connect a device",icon:"link",focusKey:"settings:remote",onPress:()=>onOpen("remote")})] }),
+      (0,jsx)(CatalogStatus,{}),
       /* @__PURE__ */ (0, jsx)(ScrollView, { style: { flex: 1, marginTop: 18 }, children: /* @__PURE__ */ (0, jsx)(View, { style: { paddingTop: 14, paddingHorizontal: INSET, paddingBottom: 90 }, children: GROUPS.map((group) => /* @__PURE__ */ (0, jsx)(Section, { group, ctx, t2, onOpen }, group.key)) }) })
     ] });
   }

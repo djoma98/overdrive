@@ -23,7 +23,7 @@ import { Image, Text, View, motion } from '@ps5-react/core';
   var rise = { hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: EASE_OUT } } };
   function Backdrop({ game }) {
     const [failed, setFailed] = (0, useState)([]);
-    const uri = [game.art.hero, ...game.shots.map((shot) => shot.url)].find((url) => url && !failed.includes(url));
+    const uri = [game.art.hero, ...game.shots.map((shot) => shot.url), game.art.cover,...(game.art.coverFallbacks||[])].find((url) => url && !failed.includes(url));
     return uri ? /* @__PURE__ */ (0, jsx)(
       Image,
       {

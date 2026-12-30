@@ -46,3 +46,14 @@ test('malformed manifest, failed checksum and an interrupted request keep bundle
  assert.match(await s.refresh(),/failed/);assert.equal(s.load(),null);
  assert(!f.data.has(f.base+'/pending.json'));
 });
+test('rechecking the same verified revision avoids a second scan of all packs',async()=>{
+ const f=fixture(),s=f.open(false);
+ await s.refresh();
+ const get=f.data.get.bind(f.data);
+ let reads=0;
+ f.data.get=p=>{if(p.includes('/pack-'))reads++;return get(p)};
+ await s.refresh(true);
+ assert.equal(reads,0);
+ assert.equal(s.load().games.length,3500);
+ assert.match(s.label(),/bbbbbbb/);
+});

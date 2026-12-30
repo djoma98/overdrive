@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { downloadQueue, storageRoots } from './downloads.js';
 import { locateInstall } from './install-location.js';
 import { stateDir } from './state-dir.js';
+import { stopForUpdate } from './remote-service.js';
 import { createUpdater } from './updater.js';
 import { VERSION } from '../version.js';
 import { Archives, Downloads, FileSystem, Http, Platform } from '@ps5-react/core';
@@ -24,6 +25,7 @@ import { Archives, Downloads, FileSystem, Http, Platform } from '@ps5-react/core
     const install = await location();
     if (!assetFor(install)) return null;
     return updater = createUpdater({
+      beforeSwap: stopForUpdate,
       http: Http,
       downloads: Downloads,
       archives: Archives,

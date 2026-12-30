@@ -1,3 +1,4 @@
+import { Button2 } from '../ui/Button.jsx';
 // ../pub-game-store/native/game/DownloadButton.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 
@@ -117,7 +118,7 @@ import { DownloadFormats, FileSystem, Platform, Text, View, motion } from '@ps5-
     };
     // Read ahead, so the question is there as soon as Download is pressed.
     (0, useEffect)(() => {
-      if (linkedDebrid().length) void eligibleDebrid(release);
+      if (release && linkedDebrid().length) void eligibleDebrid(release);
     }, [release?.id]);
     const [refused, setRefused] = useState(null);
     const stoppedByInstall = () => {
@@ -225,7 +226,7 @@ import { DownloadFormats, FileSystem, Platform, Text, View, motion } from '@ps5-
         onSelect: restart
       },
       removal,
-      releases.length > 1 ? {
+      (releases.length > 1 || releases.notes?.length > 0) ? {
         icon: "list",
         label: t2("download.otherSource.label"),
         detail: t2("download.otherSource.detail"),
@@ -243,7 +244,7 @@ import { DownloadFormats, FileSystem, Platform, Text, View, motion } from '@ps5-
     const queueFocus = `download-queue:${game.id}`;
     const mainFocus = `download:${game.id}`;
     const disabled = DISABLED.includes(status);
-    const sourceChoice = releases.length > 1 || editions.length > 1;
+    const sourceChoice = (releases.length > 1 || releases.notes?.length > 0) || editions.length > 1;
     const chain = [
       mainFocus,
       choosing && release && sourceChoice && sourceFocus,
@@ -265,6 +266,8 @@ import { DownloadFormats, FileSystem, Platform, Text, View, motion } from '@ps5-
       setPulse(true);
       onDownloaded();
     }, [status, job2?.id]);
+    if (!release && !job2 && releases.notes?.length)
+      return (0,jsx)(Button2,{label:'View sources · unavailable',onPress:()=>chooseSource(),focusKey:mainFocus});
     return /* @__PURE__ */ (0, jsxs)(View, { style: { width: 408, gap: 12 }, children: [
       /* @__PURE__ */ (0, jsxs)(View, { onPress: advance, autoFocus: canDownload(game) && !disabled, focusKey: mainFocus, nextFocusDown: after(mainFocus), style: (_state) => [
         { position: "relative", height: 72, width: 408, borderRadius: 9 },

@@ -6,7 +6,7 @@ from blackbox import live_item, mirror_key, EXTRAS
 from datetime import datetime, timezone
 
 ID=re.compile(r'(?:CU|PP)SA[0-9]{5}')
-HOSTS=set("""mocha.my superpsx.com itsfileditchfiles.st fileditchalbums.st keepshield.org disk.yandex.ru vault14.link-vault.org nextport-dl.a-fzc17.workers.dev pippo26442999.github.io vikingfile.com akirabox.com 1fichier.com mediafire.com filekeeper.net datanodes.to archive.org buzzheavier.com akirabox.to datavaults.co gofile.io ranoz.gg rapidgator.net vik1ngfile.site filecrypt.cc link-vault.org rootz.so transfer.it mega.nz github.com urlvanish.com fuckingfast.net fileditchfiles.st tinyurl.com theditch.st 1024terabox.com ts.buzzheavier.com datanodes.co vik1ngf1le.online""".split())
+HOSTS=set("""blinkupload.com ffdl.cybar.to mocha.my superpsx.com itsfileditchfiles.st fileditchalbums.st keepshield.org disk.yandex.ru vault14.link-vault.org nextport-dl.a-fzc17.workers.dev pippo26442999.github.io vikingfile.com akirabox.com 1fichier.com mediafire.com filekeeper.net datanodes.to archive.org buzzheavier.com akirabox.to datavaults.co gofile.io ranoz.gg rapidgator.net vik1ngfile.site filecrypt.cc link-vault.org rootz.so transfer.it mega.nz github.com urlvanish.com fuckingfast.net fileditchfiles.st tinyurl.com theditch.st 1024terabox.com ts.buzzheavier.com datanodes.co vik1ngf1le.online""".split())
 def text(obj):
     return json.dumps(obj,ensure_ascii=False,separators=(',',':'),allow_nan=False)
 def valid(url):
@@ -173,6 +173,62 @@ def compile_data(archive,feeds,out):
             add(i,dict(id=r['id'],filename=r.get('filename'),format=fmt,provider='Archive.org',url=url,
                        requiresBrowser=False,category='game',version=str(r.get('version','')),flow='direct',
                        source='blackbox',label=str(r.get('region',''))+' Base',sizeBytes=r.get('sizeBytes') or None))
+    # The curated overlay is independent of the choice of primary live feed.
+    panel=feed('backup').get('overrides')
+    if not isinstance(panel,dict) or not isinstance(panel.get('overrides'),dict) or not panel['overrides']:
+        raise ValueError('Missing editorial backup, keep last catalog')
+    hidden=set(panel.get('hidden') or [])
+    pictures={}
+    def picture(value):
+        if not isinstance(value,str) or len(value)>1024 or re.search(r'[\s\\\x00-\x1f]',value):return
+        try:u=urlsplit(value)
+        except ValueError:return
+        if u.scheme=='https' and u.netloc in pictureHosts and u.path and not u.fragment:return value
+    pictureHosts=runpy.run_path('tools/folder-posters.py')['HOSTS'] | set(
+        'img.pspkg.com pkg-zone.com www.nme.com media.rockstargames.com images8.alphacoders.com'.split())
+    def apply_panel(i,obj):
+        if not isinstance(i,str) or not ID.fullmatch(i) or i in removed or i in hidden:return
+        register(i,obj)
+        if i not in games:return
+        g=games[i]
+        for field in ['developer','publisher','releaseDate']:
+            if isinstance(obj.get(field),str) and not g.get(field):g[field]=obj[field][:200]
+        cover=picture(obj.get('cover'))
+        if cover:pictures[i]=cover
+        hero=picture(obj.get('hero'))
+        if hero:g['art']['hero']=hero
+        for l in obj.get('sources') or []:
+            counts['editorial input']+=1
+            url=l.get('url')
+            if isinstance(url,str):url=url.replace(' ','%20')
+            if not valid(url):
+                counts['editorial rejected']+=1
+                continue
+            u=urlsplit(url)
+            key=(mirror_key(url),u.query,u.fragment if u.netloc in ('link-vault.org','mega.nz') else '')
+            if (i,key) not in index:link(i,dict(l,url=url))
+            r=index.get((i,key))
+            if not r:raise ValueError('Editorial mapping failed for '+i)
+            r['bbEditorial']=True
+            # Keep the provider page a browser source. No fabricated alternate or direct file URL.
+            if (u.netloc=='buzzheavier.com' and re.fullmatch('/[a-zA-Z0-9]{12}',u.path)
+                and not u.query and not u.fragment and r.get('unavailableReason')=='Unverified file or unsupported host'):
+                r.pop('unavailableReason')
+                r.update(provider='Buzzheavier',flow='buzzheavier',requiresBrowser=True)
+            name=l.get('name')
+            if isinstance(name,str) and name.strip() and not re.search(r'[\x00-\x1f]',name):
+                r['label']=name[:180]
+            size=l.get('sizeBytes')
+            if type(size)==int and 0<size<2**50 and not r.get('sizeBytes'):r['sizeBytes']=size
+            filename=l.get('fileName')
+            if isinstance(filename,str) and re.fullmatch(r'[^./\\:\x00-\x1f][^/\\:\x00-\x1f]{0,180}\.[A-Za-z0-9]{2,6}',filename):
+                r['bbFilename']=filename
+            if l.get('kind') in EXTRAS:
+                r.update(bbAddon=True,bbExplicit=True,category=l['kind'],source='blackbox-extra')
+            counts['editorial mapped']+=1
+    for obj in panel.get('custom') or []:apply_panel(obj.get('id'),obj)
+    for i,obj in panel['overrides'].items():apply_panel(i,obj)
+    if not counts['editorial mapped']:raise ValueError('Empty editorial sources')
     output={'games':[],'twins':[],'formats':{}}
     for d in ['pages','releases']:(out/d).mkdir(parents=True,exist_ok=True)
     linked={}
@@ -194,6 +250,8 @@ def compile_data(archive,feeds,out):
         options=[art.get('cover'),*(art.get('coverFallbacks') or []),*artwork.get(i,[]),*linked.get(g.get('work'),[])]
         options=list(dict.fromkeys(x for x in options if isinstance(x,str) and x.startswith('https://')))
         options.sort(key=lambda u: 3 if 'archive.org/' in u else 2 if 'pic0.webp' in u else 0 if 'icon0.webp' in u and not art.get('cover','') else 1)
+        if i in pictures:
+            options=[pictures[i]]+[x for x in options if x!=pictures[i]]
         if not options and isinstance(art.get('hero'),str) and art['hero'].startswith('https://'):options.append(art['hero'])
         art['cover']=options[0] if options else None
         art['coverFallbacks']=options[1:]
@@ -225,6 +283,7 @@ def package(archive,feeds,publish,install):
             if g['art'].get('cover'):stats['covers']+=1
             for r in json.loads((base/'data/releases'/(g['id']+'.json')).read_bytes()):
                 stats[r['category']]+=1
+                if r.get('bbEditorial'):stats['editorial']+=1
         print(totals,stats)
         if stats['covers']<3500 or stats['game']<25000 or not stats['dlc']:raise ValueError('Missing records')
         publish.mkdir(parents=True,exist_ok=True)
@@ -254,7 +313,7 @@ def package(archive,feeds,publish,install):
         previous=publish/'manifest.json'
         if previous.exists():
             old=json.loads(previous.read_bytes())
-            for key in ['game','dlc','covers','backport','fix']:
+            for key in ['game','dlc','covers','backport','fix','editorial']:
                 if stats[key]<old['stats'].get(key,0)*.85:raise ValueError('Suspicious drop in '+key)
             if old['sha256']==digest:manifest=old
         previous.write_text(text(manifest))

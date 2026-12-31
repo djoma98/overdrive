@@ -46,3 +46,13 @@ test('manual refresh revives exhausted cards without reloading good ones',async(
   refreshCovers();assert.equal(a.request.uri,'only');assert.equal(b.values.length,1);
   a.stop();b.stop();
 });
+
+import {preferredCover} from './cover-loader.js';
+test('prefetch remembers a working fallback and ignores stale art',()=>{
+ const game={id:'prefetch-test',art:{cover:'first',coverFallbacks:['second']}};
+ let current;
+ const stop=coverLoader(game.id,coverChoices(game.art),r=>{current=r});
+ current.onError();current.onLoad();stop();
+ assert.equal(preferredCover(game),'second');
+ assert.equal(preferredCover({...game,art:{cover:'new'}}),'new');
+});

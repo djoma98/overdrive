@@ -114,7 +114,7 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
           ? /* @__PURE__ */ (0, jsx)(Icon, { name: item.brand, size: 44, color: colors.fg })
           : /* @__PURE__ */ (0, jsx)(Icon, { name: item.icon, size: 36, color: colors.fg }) }),
         /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 6 }, children: [
-          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 27, fontWeight: 600, color: colors.fg, letterSpacing: -0.3, numberOfLines: 1, ellipsizeMode: "tail" }, children: t2(item.title) }),
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 27, fontWeight: 600, color: colors.fg, letterSpacing: -0.3, numberOfLines: 1, ellipsizeMode: "tail" }, children: item.caption || t2(item.title) }),
           /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: colors.muted, numberOfLines: 1, ellipsizeMode: "tail" }, children: value })
         ] }),
         /* @__PURE__ */ (0, jsx)(Icon, { name: "chevronRight", size: 26, color: focused ? colors.fg : colors.muted })
@@ -122,6 +122,13 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
     });
   }
 
+  const extraTiles = {
+    refresh:{caption:"Refresh catalog & art",icon:"catalogRefresh"},
+  };
+  const sections=GROUPS.flatMap(group=>{
+    if(group.key==="general")return [{...group,items:[...group.items,"refresh"]}];
+    return [group];
+  });
   function Section({ group, ctx, t2, onOpen }) {
     const items = group.items.filter((id) => id !== "disk" || ctx.values.drives.length > 1);
     if (!items.length) return null;
@@ -130,35 +137,34 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
     const rows = [];
     for (let at = 0; at < items.length; at += 2) rows.push(items.slice(at, at + 2));
     return /* @__PURE__ */ (0, jsxs)(View, { style: { marginBottom: 26 }, children: [
-      /* @__PURE__ */ (0, jsx)(Text, { style: { marginLeft: 4, marginRight: 4, marginBottom: 16, fontFamily: "Inter-Regular", fontSize: 19, fontWeight: 600, letterSpacing: 2.4, color: colors.subtle }, children: t2(group.title) }),
-      /* @__PURE__ */ (0, jsx)(View, { style: { gap: GAP }, children: rows.map((pair) => /* @__PURE__ */ (0, jsx)(View, { style: { flexDirection: "row", gap: GAP }, children: pair.map((id) => /* @__PURE__ */ (0, jsx)(Tile, {
-        id, item: ITEMS[id], value: valueOf(id, ctx, t2), onPress: () => onOpen(id)
+      /* @__PURE__ */ (0, jsx)(Text, { style: { marginLeft: 4, marginRight: 4, marginBottom: 16, fontFamily: "Inter-Regular", fontSize: 19, fontWeight: 600, letterSpacing: 2.4, color: colors.subtle }, children: group.caption || t2(group.title) }),
+      /* @__PURE__ */ (0, jsx)(View, { style: { gap: GAP }, children: rows.map((pair) => /* @__PURE__ */ (0, jsx)(View, { style: { flexDirection: "row", gap: GAP }, children: pair.map((id) => id==="refresh" ? (0,jsx)(RefreshCatalog,{},id) : /* @__PURE__ */ (0, jsx)(Tile, {
+        id, item: extraTiles[id] || ITEMS[id], value: extraTiles[id]?.detail || valueOf(id, ctx, t2), onPress: () => onOpen(id)
       }, id)) }, pair.join(":"))) })
     ] });
   }
 
-  function CatalogStatus() {
+  function RefreshCatalog(){
+    const [result,setResult]=useState("");
     const [line,setLine]=useState(()=>bbSync.details());
     useEffect(()=>{
-      const timer=setInterval(()=>setLine(bbSync.details()),5000);
-      return ()=>clearInterval(timer);
+      const id=setInterval(()=>setLine(bbSync.details()),5000);
+      return ()=>clearInterval(id);
     },[]);
-    return (0,jsx)(Text,{style:{fontSize:18,color:'#c1c9d4',marginTop:12},children:line});
-  }
-  function RefreshCatalog() {
-    const [label,setLabel]=useState('Refresh catalog & art');
-    return (0,jsx)(Button2,{label,focusKey:'settings:catalog',onPress:async()=>{
+    return (0,jsx)(Tile,{id:"refresh",item:extraTiles.refresh,value:result||line,onPress:async()=>{
+      if(result==="Checking catalog…")return;
+      setResult("Checking catalog…");
       refreshCovers();
-      setLabel('Checking catalog…');
-      setLabel(await bbSync.refresh(true));
+      const status=await bbSync.refresh(true);
+      setLine(bbSync.details());
+      setResult(status==="Up to date"?"Up to date · "+bbSync.label().split(" · ").slice(1).join(" · "):status);
     }});
   }
 
   function Home({ ctx, t2, onOpen }) {
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, paddingTop: 34, paddingHorizontal: PAGE_PAD }, children: [
-      /* @__PURE__ */ (0, jsxs)(View, { style: { height: 60, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, children: [/* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 44, fontWeight: 600, color: colors.fg, letterSpacing: -1.2 }, children: t2("settings.title") }), (0, jsx)(RefreshCatalog, {}), (0, jsx)(Button2, {label:"Connect a device",icon:"link",focusKey:"settings:remote",onPress:()=>onOpen("remote")})] }),
-      (0,jsx)(CatalogStatus,{}),
-      /* @__PURE__ */ (0, jsx)(ScrollView, { style: { flex: 1, marginTop: 18 }, children: /* @__PURE__ */ (0, jsx)(View, { style: { paddingTop: 14, paddingHorizontal: INSET, paddingBottom: 90 }, children: GROUPS.map((group) => /* @__PURE__ */ (0, jsx)(Section, { group, ctx, t2, onOpen }, group.key)) }) })
+      /* @__PURE__ */ (0, jsxs)(View, { style: { height: 60, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, children: [/* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 44, fontWeight: 600, color: colors.fg, letterSpacing: -1.2 }, children: t2("settings.title") }), (0, jsx)(Button2, {label:"Connect a device",icon:"link",focusKey:"settings:remote",onPress:()=>onOpen("remote")})] }),
+      /* @__PURE__ */ (0, jsx)(ScrollView, { style: { flex: 1, marginTop: 18 }, children: /* @__PURE__ */ (0, jsx)(View, { style: { paddingTop: 14, paddingHorizontal: INSET, paddingBottom: 90 }, children: sections.map((group) => /* @__PURE__ */ (0, jsx)(Section, { group, ctx, t2, onOpen }, group.key)) }) })
     ] });
   }
 

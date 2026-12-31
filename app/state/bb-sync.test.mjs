@@ -27,7 +27,7 @@ function fixture(){
    return {done:Promise.resolve()};
  }};
  const open=headless=>createSync(fs,http,dl,archives,'/data',headless,'a'.repeat(64),()=>50000);
- return {m,open,data,dl,base,id,requests:()=>requests};
+ return {http,m,open,data,dl,base,id,requests:()=>requests};
 }
 test('stages once, defers activation with a live service, then shares across processes',async()=>{
  const f=fixture(),s=f.open(false);
@@ -56,4 +56,21 @@ test('rechecking the same verified revision avoids a second scan of all packs',a
  assert.equal(reads,0);
  assert.equal(s.load().games.length,3500);
  assert.match(s.label(),/bbbbbbb/);
+});
+
+test('manual refresh bypasses stale caches and retries both routes with validation',async()=>{
+ const f=fixture(),s=f.open(false),get=f.http.request,urls=[],jobs=[];
+ f.http.request=async(url,options)=>{
+   urls.push(url);
+   return urls.length===1?{ok:false,status:503}:get(url,options);
+ };
+ f.dl.enqueue=o=>{jobs.push(o);return {done:jobs.length===1?Promise.reject(Error('offline')):Promise.resolve()}};
+ await s.refresh(true);
+ assert.match(urls[0],/check=/);assert.match(urls[1],/api.github.com/);
+ assert.equal(jobs.length,2);assert.notEqual(jobs[0].destination,jobs[1].destination);
+ for(const job of jobs){assert.equal(job.sha256,f.id);assert.equal(job.expectedBytes,f.m.bytes);}
+ assert.equal(s.load().games.length,3500);
+ f.http.request=async()=>({ok:false,status:404});
+ assert.match(await s.refresh(true),/manifest HTTP 404/);
+ assert.equal(s.load().games.length,3500);
 });

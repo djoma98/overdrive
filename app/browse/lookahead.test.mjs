@@ -4,7 +4,7 @@ import {makeLookahead} from './lookahead.js';
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 test('focus lookahead limits work and discards stale rows on reversal and exit',async()=>{
   let timer, starts=0;
-  const clock={setTimeout(f,delay){assert.equal(delay,90);timer=f;starts++;},clearTimeout(){timer=null},now:()=>1};
+  const clock={setTimeout(f,delay){assert.equal(delay,45);timer=f;starts++;},clearTimeout(){timer=null},now:()=>1};
   const items=Array.from({length:36},(_,i)=>String(i));
   const calls=[],done=[];
   const ahead=makeLookahead(6,i=>i,i=>new Promise(r=>{calls.push(i);done.push(r)}),clock);

@@ -3,18 +3,17 @@
 
 import '../assets/Inter-Regular.ttf';
 import { jsx, jsxs } from 'react/jsx-runtime';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { coverChoices, coverLoader } from './cover-loader.js';
 import { Image, Text, View } from '@ps5-react/core';
 
   var SKELETON = { backgroundColor: "#212125" };
   var tinted = /* @__PURE__ */ new Map();
   var skeleton = (tint) => tint ? tinted.get(tint) ?? tinted.set(tint, { backgroundColor: tint }).get(tint) : SKELETON;
-  var fill = (style) => ({
-    width: "100%",
-    height: "100%",
-    borderRadius: Object.assign({}, ...[style].flat(Infinity).filter(Boolean)).borderRadius
-  });
+  function fill(style) {
+    const {width,height,borderRadius}=Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
+    return {width:typeof width==='number'?width:'100%',height:typeof height==='number'?height:'100%',borderRadius};
+  }
   function Cover({ game, style, label = true, defer = false }) {
     if (defer) return (0, jsx)(View, { style: [skeleton(game.art.tint), style] });
     const urls = coverChoices(game.art);
@@ -23,7 +22,12 @@ import { Image, Text, View } from '@ps5-react/core';
   function ActiveCover({game, style, label, urls}) {
     const [request,setRequest] = useState(undefined);
     const [loaded,setLoaded] = useState(null);
-    useEffect(() => coverLoader(game.id || urls[0], urls, setRequest), []);
+    const visible = Image.useCoverVisible();
+    const seq = useRef(0);
+    useEffect(() => {
+      if (!visible) return;
+      return coverLoader(game.id || urls[0], urls, r => setRequest(r && {...r,attempt:++seq.current}));
+    }, [visible]);
     if (request === undefined && urls.length) return (0,jsx)(View,{style:[skeleton(game.art.tint),style]});
     const {uri,attempt,onError} = request || {};
     const onLoad = () => { if (request.onLoad()) setLoaded(uri); };

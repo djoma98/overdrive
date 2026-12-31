@@ -5,7 +5,7 @@ import '../assets/Inter-Regular.ttf';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { makeLookahead } from './lookahead.js';
-import { coverChoices } from '../ui/cover-loader.js';
+import { preferredCover } from '../ui/cover-loader.js';
 import { ActiveFilters } from './ActiveFilters.jsx';
 import { EmptyState } from './EmptyState.jsx';
 import { SortSelect } from './SortSelect.jsx';
@@ -42,7 +42,7 @@ import { FocusScope, Image, Text, View, VirtualList, useIsFocused } from '@ps5-r
       const id = setTimeout(() => setFilled((count) => count + STEP), 0);
       return () => clearTimeout(id);
     }, [filled]);
-    const ahead = useMemo(()=>makeLookahead(COLUMNS,game=>coverChoices(game.art)[0],
+    const ahead = useMemo(()=>makeLookahead(COLUMNS,preferredCover,
       uri=>Image.prefetch(uri,coverBox)),[]);
     useEffect(()=>()=>ahead.cancel(),[ahead]);
     const all = (0, useRef)(games2);

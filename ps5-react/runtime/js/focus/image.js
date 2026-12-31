@@ -207,6 +207,20 @@ Image.getColor = uri => new Promise((resolve, reject) => {
  */
 Image.warm = uris => warmImages(uris);
 
+// Suspended rows cannot acquire new textures. Let poster timers follow the same scope.
+Image.useCoverVisible = function useCoverVisible() {
+  const scope = useContext(ReleaseScopeContext);
+  const [visible, setVisible] = useReducer((_, value) => value, !scope?.released());
+  useLayoutEffect(() => {
+    setVisible(!scope?.released());
+    if (!scope) return;
+    const probe = {shown: () => false, hold: setVisible};
+    scope.images.add(probe);
+    return () => { scope.images.delete(probe); };
+  }, [scope]);
+  return visible;
+};
+
 Image.prefetch = (uri, {width, height, resizeMode = 'cover'}) => new Promise((resolve, reject) => {
   let release = null, settled = false;
   release = acquireImage(uri, Math.round(width), Math.round(height), FITS[resizeMode] ?? 0, true, result => {

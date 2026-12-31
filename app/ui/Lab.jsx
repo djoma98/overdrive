@@ -104,10 +104,11 @@ function activity(){
     'Estimates from retained logs only. Idle time counts. A missing stop cannot confirm a crash.'+(log.partial?' Some log data was skipped.':''),
     ...[...total].sort((a,b)=>b[1]-a[1]).slice(0,25).map(([id,t])=>(names.get(id)||id)+' · '+Math.floor(t/3600)+'h '+Math.floor(t%3600/60)+'m '+t%60+'s')];
 }
-export function LabSheet({onClose}){
+export function LabSheet({tool,title,onClose}){
   const wishlist=useWishlist();
   const [options,setOptions]=useState(()=>read('lab-options'));
-  const [panel,setPanel]=useState(''),[notes,setNotes]=useState([]);
+  const [notes]=useState(()=>tool==='activity'?activity():tool==='results'?
+    Object.entries(read('lab-hosts')).reverse().map(([key,r])=>key+' · '+r.ok+'/'+r.n+' succeeded'+(r.speed?' · '+r.speed.toFixed(1)+' MB/s':'')):[]);
   const [message,setMessage]=useState('');
   const timer=useRef();
   useEffect(()=>()=>clearTimeout(timer.current),[]);
@@ -133,23 +134,24 @@ export function LabSheet({onClose}){
       batch();
     }catch{setMessage('Could not load the poster list.');}
   }
-  function show(key,data){setPanel(panel===key?'':key);setNotes(data);}
-  return <SideSheet title="Overdrive Lab" subtitle="Experimental tools · Local data" onClose={onClose}>
+  return <SideSheet title={title} subtitle="Overdrive Lab" onClose={onClose}>
     <View style={{gap:16,padding:18,paddingBottom:80}}>
-      <Row autoFocus label={'Host ranking · '+(options.rank===false?'Off':'On')} onPress={()=>toggle('rank',options.rank===false)}/>
-      <Note>Two results on the same route enable ranking. Choose a provider or Direct for consistent comparisons.</Note>
-      <Row label="Host results" onPress={()=>show('hosts',Object.entries(read('lab-hosts')).reverse().map(([key,r])=>key+' · '+r.ok+'/'+r.n+' succeeded'+(r.speed?' · '+r.speed.toFixed(1)+' MB/s':'')))}/>
-      {panel==='hosts' && !notes.length && <Note>No measured transfers yet.</Note>}
-      {panel==='hosts' && notes.map((n,i)=><Note key={i}>{n}</Note>)}
-      <Row label={'Controller light · '+(options.lights?'On':'Off')} onPress={()=>toggle('lights',!options.lights)}/>
-      <Note>Blue downloading · Purple processing · Orange paused · Red failed · Green finished</Note>
-      <Row label="Preload favorite and installed posters" onPress={warm}/>
-      <Note>Keep this panel open while requests queue. Cached posters can be evicted as space fills.</Note>
-      {!!message && <Note>{message}</Note>}
-      <Row label="Playtime and last launch" onPress={()=>show('activity',activity())}/>
-      {panel==='activity' && notes.map((n,i)=><Note key={i}>{n}</Note>)}
-      <Row label="Make Room" onPress={()=>show('space',[])}/>
-      {panel==='space' && <Planner/>}
+      {tool==='ranking'&&<>
+        <Row autoFocus label={'Host ranking · '+(options.rank===false?'Off':'On')} onPress={()=>toggle('rank',options.rank===false)}/>
+        <Note>Ranking starts after two results on the same route. Choose a default provider to compare equivalent sources.</Note>
+      </>}
+      {tool==='lights'&&<>
+        <Row autoFocus label={'Controller light · '+(options.lights?'On':'Off')} onPress={()=>toggle('lights',!options.lights)}/>
+        <Note>Blue downloading · Purple processing · Orange paused · Red failed · Green finished</Note>
+      </>}
+      {tool==='posters'&&<>
+        <Row autoFocus label="Preload favorite and installed posters" onPress={warm}/>
+        <Note>Leave this panel open while requests queue. Older covers may be evicted.</Note>
+      </>}
+      {!!message&&<Note>{message}</Note>}
+      {tool==='results'&&!notes.length&&<Note>No measured transfers yet.</Note>}
+      {notes.map((n,i)=><Note key={i}>{n}</Note>)}
+      {tool==='space'&&<Planner/>}
       <Row label="Close" onPress={onClose}/>
     </View>
   </SideSheet>;

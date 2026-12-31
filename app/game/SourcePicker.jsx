@@ -23,7 +23,7 @@ import { Http, Text, View, useIsFocused } from '@ps5-react/core';
 
   const filenames = createNameLookup(Http);
   const SECTION = {
-    full: "Full game", dlc: "Add-ons (DLC)", backport: "Backports & unlocks", fix: "Fixes & updates"
+    review: "Check file type · conflicting labels", full: "Full game", dlc: "Add-ons (DLC)", backport: "Backports & unlocks", fix: "Fixes & updates"
   };
   // Whether the source suits this console: a tinted icon and words, readable without the colour.
   function StatusLine({ status }) {

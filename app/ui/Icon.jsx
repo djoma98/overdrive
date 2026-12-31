@@ -9,6 +9,10 @@ import { px } from './scale.js';
 
   var ring = (cx, cy, r) => `M${cx + r} ${cy}a${r} ${r} 0 1 1-${2 * r} 0a${r} ${r} 0 1 1 ${2 * r} 0`;
   var ICONS = {
+    catalogRefresh: ["M20 10a8 8 0 0 0-14-3L3 10", "M3 4v6h6", "M4 14a8 8 0 0 0 14 3l3-3", "M21 20v-6h-6"],
+    poster: ["M3 3h18v18H3Z",ring(8,8,1.5),"m3 18 6-6 3 3 4-5 5 6"],
+    clock: [ring(12,12,9),"M12 6v6l4 2"],
+    ranking: ["M4 20v-6h4v6Z","M10 20V5h4v15Z","M16 20V9h4v11Z"],
     search: [ring(11, 11, 8), "m21 21-4.3-4.3"],
     // The header's tab icons (lucide 0.462, as the rest).
     compass: [ring(12, 12, 10), "m16.2 7.8-2.5 5.9-5.9 2.5 2.5-5.9 5.9-2.5Z"],

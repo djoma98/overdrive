@@ -1,4 +1,4 @@
-import {contentKind} from './content-groups.js';
+import {contentKind,needsReview} from './content-groups.js';
 import {sameRelease} from '../state/release-sets.js';
 import {compareVersions} from '../state/installed-games.js';
 import {sourceSize} from './source-size.js';
@@ -38,6 +38,7 @@ export function conflicts(r,base){
 export function buildRows(releases,prefer,check){
   const groups=new Map();
   for(const r of releases){
+    if(needsReview(r,releases))continue;
     const type=kind(r),key=type==='dlc'?'dlc/'+dlcKey(r):type;
     if(!groups.has(key))groups.set(key,[]);
     const list=groups.get(key);

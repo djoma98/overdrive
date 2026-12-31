@@ -122,7 +122,7 @@ export function CompleteEdition({game,root,onClose}){
     <View style={{padding:14,gap:16,paddingBottom:60}}>
       {done?<><Note strong>{message}</Note><Button2 autoFocus label="Done" onPress={close}/></>:<>
       <Note strong>{chosen.length+' selected · '+total}</Note>
-      <Note>Review each file before queuing. Sizes can change. Check region and version where metadata is missing. A DLC pack counts as one file.</Note>
+      <Note>Review each file before queuing. Sizes can change. Check region and version where metadata is missing. Conflicting DLC entries stay in the regular source picker.</Note>
       {(!base?.enabled)&&<Note warn>Base excluded. Add-ons may require an installed game.</Note>}
       <Button2 autoFocus label={'Route · '+selectedRoute} onPress={()=>{if(!lock.current){setRoute(cycle(routes,route));setMessage('');}}}/>
       <Button2 label={'PKG destination · '+(stream==='here'?'Overdrive':'PS5 Downloads')} onPress={()=>{if(!lock.current)setStream(stream==='here'?'console':'here');}}/>

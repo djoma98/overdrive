@@ -18,7 +18,7 @@ export function coverLoader(key, candidates, show, clock = {setTimeout, clearTim
     if (!current) {
       show(null);
       if (round < 2) {
-        const delay = [2500,12000][round++] + Math.floor(Math.random()*650);
+        const delay = [800,4500][round++] + Math.floor(Math.random()*650);
         timer = clock.setTimeout(() => { if (!stopped && generation === id) restart(); }, delay);
       }
       return;
@@ -36,12 +36,12 @@ export function coverLoader(key, candidates, show, clock = {setTimeout, clearTim
       if (/registry is full/i.test(event?.nativeEvent?.error || '') && transient++ < 3) {
         generation++;
         remaining.unshift(url);
-        timer = clock.setTimeout(() => { if (!stopped && !loaded && generation === id+1) load(); }, 1300);
+        timer = clock.setTimeout(() => { if (!stopped && !loaded && generation === id+1) load(); }, 400*transient);
         return;
       }
       load();
     }
-    timer = clock.setTimeout(()=>{if (!loaded) fail();}, 15000);
+    timer = clock.setTimeout(()=>{if (!loaded) fail();}, remaining.length && !round ? 6000 : 15000);
     show({uri:url, attempt:id, onError:fail, onLoad(){
       if (stopped || id !== generation || loaded) return;
       loaded = true;
@@ -74,6 +74,11 @@ export function coverLoader(key, candidates, show, clock = {setTimeout, clearTim
     group?.delete(notify);
     if (!group?.size) listeners.delete(key);
   };
+}
+
+export function preferredCover(game) {
+  const urls=coverChoices(game.art), cached=preferred.get(game.id);
+  return urls.includes(cached)?cached:urls[0];
 }
 
 export function coverChoices(art) {

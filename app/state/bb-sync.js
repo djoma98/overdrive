@@ -82,43 +82,74 @@ export function createSync(fs,http,downloads,archives,dir,headless,bundled,now=D
     }
     return null;
   }
-  let busy;
+  const api=file=>'https://api.github.com/repos/djoma98/overdrive/contents/'+file+'?ref=bb-catalog';
+  const rawHeaders={Accept:'application/vnd.github.raw+json','User-Agent':'Overdrive'};
+  let busy, phase;
   function refresh(manual=false) {
     if(busy)return busy;
-    busy=check(manual).catch(e=>{console.log('[BB] '+e.message);return 'Refresh failed · catalog kept';}).finally(()=>{busy=null;});
+    busy=check(manual).catch(e=>{console.log('[BB] '+e.message);return 'Refresh failed · '+phase;}).finally(()=>{busy=null;});
     return busy;
   }
   async function check(manual) {
+    phase='local state';
     const meta=get(path('meta'))||{},age=now()-meta.checked;
     if(!manual&&age>=0&&age<21600000)return;
     if(live()?.jobs?.some(j=>['downloading','connecting','extracting','verifying','resolving'].includes(j.state)))return 'Busy · retry after transfers';
     const headers={Accept:'application/json','User-Agent':'Overdrive'};
     if(!manual&&typeof meta.tag==='string'&&/^[\x20-\x7e]{1,256}$/.test(meta.tag))headers['If-None-Match']=meta.tag;
-    const res=await http.request(url+'manifest.json',{headers,maxBytes:8192});
-    if(res.status===304){write('meta',{...meta,checked:now()});return 'Up to date';}
-    if(!res.ok)throw Error('HTTP '+res.status);
-    const m=JSON.parse(await res.text()),id=m.sha256;
-    if(m.schema!==1||!hash(id)||!Number.isSafeInteger(m.bytes)||m.bytes<1024||m.bytes>33554432||
-       !Number.isInteger(m.count)||m.count<3500||m.count<(meta.count||0)*.85||
-       !Number.isFinite(Date.parse(m.generated))||Date.parse(m.generated)<Date.parse(meta.generated))throw Error('Invalid manifest');
+    let res,m;
+    for(const backup of [false,true]){
+      phase='manifest';
+      try{
+        res=await http.request(backup?api('manifest.json'):url+'manifest.json'+(manual?'?check='+now():''),
+          {headers:backup?rawHeaders:headers,maxBytes:8192});
+        if(!backup&&!manual&&headers['If-None-Match']&&res.status===304){
+          write('meta',{...meta,checked:now()});return 'Up to date';
+        }
+        if(!res.ok){phase='manifest HTTP '+res.status;throw Error(phase);}
+        phase='manifest data';
+        m=JSON.parse(await res.text());
+        const id=m.sha256;
+        if(m.schema!==1||!hash(id)||!Number.isSafeInteger(m.bytes)||m.bytes<1024||m.bytes>33554432||
+           !Number.isInteger(m.count)||m.count<3500||m.count<(meta.count||0)*.85||
+           !Number.isFinite(Date.parse(m.generated))||Date.parse(m.generated)<Date.parse(meta.generated))throw Error('Invalid manifest');
+        break;
+      }catch(e){if(backup)throw e;}
+    }
+    const id=m.sha256;
+    phase='local storage';
     fs.mkdir(root,{recursive:true});
     const active=get(path('active'))||{}, previous=get(path('pending'))?.id;
     const current=active.id||bundled;
     if(id!==bundled && !([current,previous].includes(id) && meta.verified===id && fs.exists(root+'/'+id+'/index.json'))) {
       const target=root+'/'+id;
       if(!fs.exists(target)) {
-        const zip=root+'/update.zip',stage=root+'/staging';
-        for(const f of [zip,stage]) if(fs.exists(f))await fs.removeAsync(f);
-        await downloads.enqueue({url:url+id+'.zip',destination:zip,sha256:id,expectedBytes:m.bytes,rejectHtml:true}).done;
+        const stage=root+'/staging';
+        if(fs.exists(stage))await fs.removeAsync(stage);
+        let zip;
+        for(const backup of [false,true]){
+          phase='archive download';
+          zip=root+'/'+id+(backup?'-api':'')+'.zip';
+          if(fs.exists(zip))await fs.removeAsync(zip);
+          try{
+            await downloads.enqueue({url:backup?api(id+'.zip'):url+id+'.zip',destination:zip,
+              headers:backup?rawHeaders:{'User-Agent':'Overdrive'},connections:1,
+              sha256:id,expectedBytes:m.bytes,rejectHtml:true}).done;
+            break;
+          }catch(e){if(backup)throw e;}
+        }
+        phase='unpacking';
         await archives.extract({sources:[zip],destination:stage,maxBytes:96*1024**2}).done;
         fs.rename(stage,target);
         try{fs.remove(zip);}catch{}
       }
       try {
+        phase='verification';
         const candidate=read(id,true);
         if(candidate!==m.count)throw Error('Wrong count');
       }catch(e){if(![active.id,active.previous,previous].includes(id))await fs.removeAsync(target);throw e;}
     }
+    phase='saving';
     if(current!==id)write('pending',{id});
     else if(previous)fs.remove(path('pending'));
     const delta=m.count-(meta.count||m.count);

@@ -27,7 +27,7 @@ export function makeLookahead(columns,choose,load,clock={setTimeout,clearTimeout
     timer=clock.setTimeout(()=>{
       queue=items.slice(target*columns,(target+1)*columns).map(choose);
       pump();
-    },90);
+    },45);
   }
   return {focus,cancel};
 }

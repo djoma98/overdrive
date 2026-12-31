@@ -59,3 +59,17 @@ test('Generic pack mirrors collapse across host, archive and uploader labels',()
  assert.equal(rows[1].ambiguous,true);assert.equal(rows[1].enabled,false);
  assert.equal(rows[2].enabled,true);
 });
+
+import {contentGroups} from './content-groups.js';
+test('conflicting base and add-on metadata stays manual across mirrors',()=>{
+ const full={...base,record:'one',sizeBytes:50465865728,category:'game'};
+ const duplicate={...dlc,record:'one',sizeBytes:full.sizeBytes,category:'dlc',bbAddon:true};
+ for(const suspect of [duplicate,{...duplicate,record:'other',label:'Game + DLC'},{...duplicate,record:'other',label:'Full game with DLC'}]){
+   const releases=[full,suspect,dlc2];
+   const groups=contentGroups([{group:'direct',items:releases.map(release=>({release}))}]);
+   assert.equal(groups.find(g=>g.group==='review').items[0].release,suspect);
+   assert.deepEqual(buildRows(releases,x=>x[0],()=>null).flatMap(x=>x.choices),[full,dlc2]);
+ }
+ const separate={...duplicate,record:'another'};
+ assert.equal(buildRows([full,separate],x=>x[0],()=>null).length,2);
+});

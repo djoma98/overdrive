@@ -22,6 +22,7 @@ import { Archives, BrowserCapture, DownloadFormats, Downloads, FileSystem, Http,
 import { titleDir } from './state-dir.js';
 import { serviceAvailable,serviceClient,createServiceQueue } from './remote-service.js';
 
+import {measure} from './lab-store.js';
   var instance;
   var mocked = () => Platform.OS !== "ps5" && FileSystem.exists(`${FileSystem.dataDir}/overdrive/mock-downloads`);
   var stateDir = Platform.OS === "ps5" ? `${titleDir()}/queue` : void 0;
@@ -43,7 +44,7 @@ import { serviceAvailable,serviceClient,createServiceQueue } from './remote-serv
       return (sources[id] || direct).resolve(release, context);
     } };
   }
-  var downloadQueue = () => instance ?? (instance = serviceAvailable() ? createServiceQueue(serviceClient()) : mocked() ? createMockDownloadQueue() : createDownloadQueue({
+  var downloadQueue = () => instance ?? (instance = serviceAvailable() ? createServiceQueue(serviceClient()) : mocked() ? createMockDownloadQueue() : measure(createDownloadQueue({
     fs: FileSystem,
     archives: Archives,
     downloads: Downloads,
@@ -59,13 +60,13 @@ import { serviceAvailable,serviceClient,createServiceQueue } from './remote-serv
     sources: debridSources(withVikingAccount(createSourceResolver({ http: Http }), vikingAccount)),
     packages: Packages,
     // On the PS5 the console's Downloads take a package from the helper payload, which outlives the app.
-    helper: Platform.OS === "ps5" && typeof Packages.startHelper === "function" ? createPkgHelper({ packages: Packages, http: Http, fs: FileSystem, dir: "/data/ps5-react/PPSA99058/queue", log: "/data/ps5-react/PPSA99058/pkg-helper.log" }) : null,
+    helper: Platform.OS === "ps5" && typeof Packages.startHelper === "function" ? createPkgHelper({ packages: Packages, http: Http, fs: FileSystem, dir: "/data/ps5-react/PPSA99059/queue", log: "/data/ps5-react/PPSA99059/pkg-helper.log" }) : null,
     browserCapture: BrowserCapture,
     releasesOf: (id) => getGame(id)?.releases || [],
     archiveAuth: archiveAccount,
     vikingAuth: vikingAccount,
     maxConnections: connectionLimit
-  }));
+  })));
   var shadowMountUp = Platform.OS === "ps5" ? createShadowMountProbe({ http: Http, now: Date.now }) : async () => true;
   function freeBytes(root2) {
     try {

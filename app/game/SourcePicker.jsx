@@ -4,6 +4,7 @@
 import '../assets/Inter-Regular.ttf';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { useEffect, useState } from 'react';
+import { performanceLabel } from '../state/lab.js';
 import { contentGroups } from './content-groups.js';
 import { VersionFace } from './VersionSheet.jsx';
 import { describeSource, isOverdriveCdn, preferredRelease, sourceSections } from './sources.js';
@@ -103,7 +104,7 @@ import { Http, Text, View, useIsFocused } from '@ps5-react/core';
           {
             icon: access === "browser" ? "external" : "download",
             name,
-            detail: detail2,
+            detail: [detail2,performanceLabel(release)].filter(Boolean).join(" · "),
             release,
             measured: measuredBytes(release, jobs),
             status,

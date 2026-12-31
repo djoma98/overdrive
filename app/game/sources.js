@@ -110,6 +110,7 @@ import { formatBytes } from '../state/size.js';
     const named = `${release.label || ""} ${release.url || release.browserUrl || ""}`;
     return (release.platform === "ps4" || /^CUSA/i.test(release.titleId || release.filename || "")) && !/exfat|ffpfsc?|\b(?:rar|7z|zip)\b/i.test(named);
   };
+import {performanceRank} from '../state/lab.js';
   var ranked = (release, index) => ({ release, index, rank: [
     release.bbAddon ? 1 : 0,
     isDlc(release) ? 1 : 0,
@@ -131,9 +132,23 @@ import { formatBytes } from '../state/size.js';
   ] });
   var compare = (a, b) => a.rank.reduce((order, value, i) => order || value - b.rank[i], 0) || a.index - b.index;
   function preferredRelease(releases) {
-    return releases.map((release, index) => ({release, index}))
+    const candidates = releases.map((release, index) => ({release, index}))
       .filter(({release}) => !pausedSource(release))
-      .map(({release, index}) => ranked(release, index)).sort(compare)[0]?.index ?? -1;
+      .map(({release, index}) => ranked(release, index)).sort(compare);
+    if(!candidates.length)return -1;
+    const first=candidates[0].release;
+    // Compare mirrors only after the stock picker has established compatibility.
+    const group=r=>JSON.stringify([!!r.bbAddon,isDlc(r),blocked(r),isPatchOnly(r),
+      r.source==="blackbox-extra",isPackage(r),isBackport(r),r.format,r.platform,
+      r.category,r.titleId,r.version,requiredFirmware(r),describeSource(r).group]);
+    const selected=group(first);
+    let best=candidates[0],value=performanceRank(first);
+    for(const candidate of candidates.slice(1)){
+      if(group(candidate.release)!==selected)continue;
+      const score=performanceRank(candidate.release);
+      if(score<value){best=candidate;value=score;}
+    }
+    return best.index;
   }
   function sourceSections(releases) {
     const sections = ["direct", "page", "browser", "dlc", "unavailable"].map((group) => ({ group, items: [] }));

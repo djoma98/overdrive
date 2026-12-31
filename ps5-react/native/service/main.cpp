@@ -178,12 +178,12 @@ int main() {
     if(size<=0)break;received+=static_cast<std::size_t>(size);
   }
   if(received==sizeof header&&!std::memcmp(header,"ODS1\n",5))standalone=false;
-  service::data="/data/ps5-react/PPSA99058/service";
+  service::data="/data/ps5-react/PPSA99059/service";
 #ifndef __PROSPERO__
   if(const char* root=std::getenv("OVERDRIVE_SERVICE_DATA"))service::data=root;
 #endif
 #ifdef __PROSPERO__
-  title_folder::open_permissions("/data/ps5-react/PPSA99058");
+  title_folder::open_permissions("/data/ps5-react/PPSA99059");
   title_folder::share_drives();
 #endif
   if(!directory(service::data)){startup_failure("Cannot create service storage. Check free space and permissions.");return 1;}

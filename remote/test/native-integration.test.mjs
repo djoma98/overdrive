@@ -13,7 +13,7 @@ test('real headless engine: HTTPS pairing, catalogue, pause/resume and native tr
   {skip:!binary,timeout:120000},async()=>{
   // Run only inside the isolated Docker test volume; never against real console storage.
   assert.equal(process.env.OVERDRIVE_ISOLATED_TEST,'1');
-  const root='/data/ps5-react/PPSA99058/service';
+  const root='/data/ps5-react/PPSA99059/service';
   // An unmounted candidate directory must never appear as an external drive.
   fs.mkdirSync('/mnt/usb7',{recursive:true});
   fs.mkdirSync(root,{recursive:true});

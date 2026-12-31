@@ -3,7 +3,7 @@ const url='https://raw.githubusercontent.com/djoma98/overdrive/bb-catalog/';
 const hash=h=>typeof h==='string' && /^[0-9a-f]{64}$/.test(h);
 export function createSync(fs,http,downloads,archives,dir,headless,bundled,now=Date.now) {
   const root=dir+'/bb-v1',path=name=>root+'/'+name+'.json';
-  const status='/data/ps5-react/PPSA99058/service/ipc/status.json';
+  const status='/data/ps5-react/PPSA99059/service/ipc/status.json';
   const json=file=>JSON.parse(fs.readFile(file));
   function get(file) {try{return fs.exists(file)?json(file):null;}catch{return null;}}
   function write(name,obj) {

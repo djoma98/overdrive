@@ -37,7 +37,7 @@ test('a fresh service heartbeat recovers after failure without uploading another
   const f=clientFixture();
   try{
     await assert.rejects(f.client.ensure(),/Loader failed/);
-    f.files.set('/data/ps5-react/PPSA99058/service/ipc/status.json',JSON.stringify({protocol:1,heartbeat:1000,jobs:[]}));
+    f.files.set('/data/ps5-react/PPSA99059/service/ipc/status.json',JSON.stringify({protocol:1,heartbeat:1000,jobs:[]}));
     f.tick();await f.client.ensure();
     assert.equal(f.starts,1);assert.equal(f.client.error,'');assert.equal(f.client.state.protocol,1);
   }finally{f.client.dispose();}

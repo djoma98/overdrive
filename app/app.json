@@ -1,8 +1,8 @@
 {
   "$schema": "https://raw.githubusercontent.com/half144/ps5-react/main/app.schema.json",
-  "titleId": "PPSA99058",
-  "contentId": "UP9000-PPSA99058_00-OVERDRIVE0000000",
-  "name": "Overdrive",
+  "titleId": "PPSA99059",
+  "contentId": "UP9000-PPSA99059_00-OVERDRIVELAB0000",
+  "name": "Overdrive Lab",
   "version": "01.020.000",
   "render": { "width": 1920, "height": 1080 },
   "surface": { "width": 1920, "height": 1080 },

@@ -4,7 +4,7 @@
 # repository root:
 #
 #   npm run build         build the app and package the image
-#   npm run build:app     build the app only (ps5-react/dist/PPSA99058)
+#   npm run build:app     build the app only (ps5-react/dist/PPSA99059)
 #
 # Set OVERDRIVE_SERVICE=1 to include the background service, overdrive-service.elf.
 #
@@ -45,7 +45,7 @@ echo "→ building the PS5 app with LLVM at $llvm"
 [ "$package" = 1 ] || exit 0
 
 echo "→ packaging Overdrive.exfat (sudo: the image is mounted to fill it)"
-sudo bash "$root/packaging/make-exfat.sh" "$root/ps5-react/dist/PPSA99058" "$root/Overdrive.exfat" OVERDRIVE
+sudo bash "$root/packaging/make-exfat.sh" "$root/ps5-react/dist/PPSA99059" "$root/Overdrive.exfat" OVERDRIVE
 sudo chown "$(id -u):$(id -g)" "$root/Overdrive.exfat"
 # The in-app updater fetches one name, for an image install: the image alone at the root of update.zip.
 rm -f "$root/update.zip"

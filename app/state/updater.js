@@ -220,8 +220,8 @@ import { formatBytes } from './size.js';
       const staged = contentOf(extracted);
       if (asset === "Overdrive.zip") {
         const files = ["eboot.bin", "sce_sys/param.json", "overdrive-service.elf", "overdrive-service.receipt.json", "folder-version.txt"];
-        if (staged !== extracted + "/PPSA99058" || files.some(name => !fs.exists(staged + "/" + name)) ||
-            JSON.parse(fs.readFile(staged + "/sce_sys/param.json")).titleId !== "PPSA99058" ||
+        if (staged !== extracted + "/PPSA99059" || files.some(name => !fs.exists(staged + "/" + name)) ||
+            JSON.parse(fs.readFile(staged + "/sce_sys/param.json")).titleId !== "PPSA99059" ||
             fs.readFile(staged + "/folder-version.txt").trim() !== update.version)
           throw new Error("Wrong or incomplete Overdrive folder update. The installed files were left unchanged.");
       }

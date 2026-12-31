@@ -99,7 +99,9 @@ import { games, twins } from './data/catalog.js';
   // What the lists hold after the nightly update, if one was kept: a build whose catalog did not
   // arrive intact otherwise looks like a working one with games missing.
   console.log(`[overdrive] catalog: ${games.length} games, ${twins.length} editions`);
+import {useLab} from './ui/Lab.jsx';
   function Store() {
+    useLab();
     return /* @__PURE__ */ (0, jsx)(LocaleProvider, { children: /* @__PURE__ */ (0, jsx)(StoreProvider, { children: /* @__PURE__ */ (0, jsx)(NavProvider, { children: /* @__PURE__ */ (0, jsx)(App, {}) }) }) });
   }
 

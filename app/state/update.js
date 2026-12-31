@@ -10,14 +10,14 @@ import { createUpdater } from './updater.js';
 import { VERSION } from '../version.js';
 import { Archives, Downloads, FileSystem, Http, Platform } from '@ps5-react/core';
 
-  var TITLE = "PPSA99058";
+  var TITLE = "PPSA99059";
   const FEEDS = [{ name: "fork", url: "https://api.github.com/repos/djoma98/overdrive/releases/latest" }];
   function location() {
     if (Platform.OS !== "ps5") return { installDir: `${FileSystem.dataDir}/homebrew/${TITLE}`, workDir: `${FileSystem.dataDir}/overdrive-update` };
     return locateInstall({ http: Http, fs: FileSystem, title: TITLE, roots: storageRoots });
   }
   function assetFor(install) {
-    return Platform.OS === "ps5" && install.installDir && !install.image ? "Overdrive.zip" : null;
+    return null; // Lab is replaced manually, never from the stable release feed.
   }
   var updater;
   async function instance2() {

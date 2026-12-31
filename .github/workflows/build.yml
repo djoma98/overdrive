@@ -1,16 +1,8 @@
 name: build
-
-# Branch pushes build one artifact. Publishing requires an explicit release tag or dispatch input.
 on:
   workflow_dispatch:
-    inputs:
-      publish_folder:
-        type: boolean
-        description: Publish this build as a public fork update
-        default: false
   push:
-    branches: ["feat/dual-debrid-*"]
-    tags: ["publish-folder-*"]
+    branches: ["feat/dual-debrid-lab"]
 
 permissions:
   contents: read
@@ -34,7 +26,7 @@ jobs:
       - name: Build and verify BlackBox-only catalog
         run: |
           python3 tools/test_blackbox.py
-          node --test app/game/folder-build.test.mjs app/state/update-feeds.test.mjs app/state/browser-mode.test.mjs
+          node --test app/state/lab.test.mjs app/game/folder-build.test.mjs app/state/update-feeds.test.mjs app/state/browser-mode.test.mjs
           bash tools/bb-refresh.sh "$RUNNER_TEMP/bb-publish"
 
       - name: Install the toolchain
@@ -80,38 +72,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir stage
-          cp -a ps5-react/dist/PPSA99058 stage/
-          cd stage/PPSA99058
+          cp -a ps5-react/dist/PPSA99059 stage/
+          cd stage/PPSA99059
           printf '1.2.%s\n' "$GITHUB_RUN_NUMBER" > folder-version.txt
           for required in eboot.bin sce_sys/param.json overdrive-service.elf overdrive-service.receipt.json; do
             test -s "$required"
           done
-          python3 -c 'import json; assert json.load(open("sce_sys/param.json"))["titleId"] == "PPSA99058"'
+          python3 -c 'import json; assert json.load(open("sce_sys/param.json"))["titleId"] == "PPSA99059"'
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Overdrive
+          name: Overdrive-Lab
           path: stage/
           if-no-files-found: error
           include-hidden-files: true
-
-  publish:
-    needs: ps5
-    if: github.repository == 'djoma98/overdrive' && ((github.event_name == 'workflow_dispatch' && inputs.publish_folder) || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/publish-folder-')))
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: Overdrive
-          path: stage
-      - name: Publish folder update on explicit request
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cd stage
-          test -s PPSA99058/eboot.bin
-          zip -q -r ../Overdrive.zip PPSA99058
-          cd ..
-          gh release create "v1.2.$GITHUB_RUN_NUMBER" Overdrive.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Overdrive 1.2.$GITHUB_RUN_NUMBER" --notes "Folder update for PPSA99058. Close Overdrive before manual replacement."

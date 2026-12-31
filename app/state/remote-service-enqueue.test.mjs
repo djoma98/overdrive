@@ -14,7 +14,7 @@ function serviceQueue() {
 
 test('a homebrew app stays marked as homebrew when the background service queues it', () => {
   const {queue, requests} = serviceQueue();
-  const app = {id: 'homebrew:overdrive', titleId: 'PPSA99058', title: 'Overdrive', homebrew: {version: '0.9'}};
+  const app = {id: 'homebrew:overdrive', titleId: 'PPSA99059', title: 'Overdrive', homebrew: {version: '0.9'}};
   queue.enqueue(app, {id: 'homebrew-0.9'}, '/data', {reinstall: true});
   const [game, , , options] = requests[0].body.values;
   assert.equal(Boolean(game.homebrew), true);

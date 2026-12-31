@@ -34,7 +34,7 @@
     if (type === "image" && path.endsWith(".exfat")) return { image: path };
     throw new Error(`ShadowMount runs Overdrive from ${path}, an install of type ${type}`);
   }
-  // Overdrive.exfat as released, or Overdrive-PPSA99058….exfat from before the rename.
+  // Overdrive.exfat as released, or Overdrive-PPSA99059….exfat from before the rename.
   var imagesIn = ({ fs, dir: dir2, title }) => fs.exists(dir2) ? fs.readDir(dir2).filter((entry2) => !entry2.isDirectory && new RegExp(`^Overdrive(?:-${title})?\\b.*\\.exfat$`, "i").test(entry2.name)).map((entry2) => ({ image: `${dir2}/${entry2.name}` })) : [];
   function inHomebrew({ fs, roots, title }) {
     const found = roots().flatMap((root2) => [

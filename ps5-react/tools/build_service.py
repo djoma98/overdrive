@@ -48,7 +48,7 @@ def build(app_dir,sdk,qjs,payloads,output,env=None,desktop=False):
     write(work/'service.generated.hpp',header)
     write(work/'assets.S','.section .rodata\n.global kServiceData\nkServiceData:\n.incbin '+json.dumps(str(work/'assets.bin'))+'\n')
     config=json.loads((app_dir/'app.json').read_text())
-    if config.get('titleId')!='PPSA99058':raise RuntimeError('The independent service currently targets Overdrive PPSA99058 only.')
+    if config.get('titleId')!='PPSA99059':raise RuntimeError('The independent service currently targets Overdrive PPSA99059 only.')
     write(work/'app_config.hpp','#pragma once\n#define PS5_REACT_NETWORKING 1\n#define PS5_REACT_REFRESH_RATE 60\n#define PS5_REACT_REFRESH_RATES 1\n#define PS5_REACT_USER_AGENT '+json.dumps(config['name']+'/'+config['version'])+'\n')
     prefix=None if desktop else ports()
     compat=dependency('filesystemHelperClient')/'examples/pacbrew-curl'

@@ -25,7 +25,7 @@ import {createMailbox} from './mailbox.js';
 import {createBridge} from './bridge.js';
 import {createDiagnostics} from '../diagnostics.js';
 
-const directory='/data/ps5-react/PPSA99058/service';
+const directory='/data/ps5-react/PPSA99059/service';
 const diagnostics=createDiagnostics('elf.service');
 const store=createStore(FileSystem,directory);
 const mailbox=createMailbox(FileSystem,directory+'/ipc');

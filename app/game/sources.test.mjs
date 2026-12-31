@@ -119,3 +119,18 @@ test('with an account the stored refusal no longer hides the source', () => {
   assert.equal(describeSource(release).group, 'direct');
   assert.equal(describeSource(release).reason, null);
 });
+
+test('Lab compares equivalent hosts without elevating a different format or backport',async()=>{
+  const {setLookup}=await import('../state/lab.js');
+  const first={...akira,format:'pkg'},second={...viking,format:'pkg'};
+  const candidates=[first,second];
+  const before=preferredRelease(candidates);
+  assert.ok(before>=0);
+  const faster=candidates[1-before],normal=candidates[before];
+  setLookup(r=>r.provider===faster.provider?{row:{n:4,ok:4,speed:40}}:null);
+  try{
+    assert.equal(preferredRelease(candidates),1-before);
+    for(const change of [{label:'Backport 4.xx'},{format:'exfat'},{category:'dlc'}])
+      assert.equal(preferredRelease([normal,{...faster,...change}]),0);
+  }finally{setLookup(()=>null);}
+});

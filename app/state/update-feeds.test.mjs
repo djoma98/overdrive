@@ -34,7 +34,7 @@ function updater(answers, version = '1.0.9') {
     version,
     feeds: FEEDS,
     asset: 'update.zip',
-    installDir: '/apps/PPSA99058',
+    installDir: '/apps/PPSA99059',
     workDir: '/update',
     marker: '/data/overdrive/pending-image.json',
   });

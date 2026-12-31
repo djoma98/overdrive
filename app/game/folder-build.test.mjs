@@ -42,9 +42,9 @@ function setup({offer=release,invalid=false,interrupt=false}={}){
   const updater=createUpdater({http:{request:async()=>({ok:true,json:async()=>offer})},fs:filesystem,asset:'Overdrive.zip',feeds:[{name:'fork',url:'test'}],version:'1.2.6',workDir:'/work',installDir:'/app',
     downloads:{enqueue:args=>{assert.equal(args.sha256,'a'.repeat(64));return {subscribe:()=>()=>{},done:Promise.resolve()}}},
     archives:{extract({destination}){
-      const dir=destination+'/PPSA99058';
+      const dir=destination+'/PPSA99059';
       mkdir(destination);mkdir(dir);mkdir(dir+'/sce_sys');
-      paths.set(dir+'/eboot.bin','new');paths.set(dir+'/sce_sys/param.json',JSON.stringify({titleId:invalid?'other':'PPSA99058'}));
+      paths.set(dir+'/eboot.bin','new');paths.set(dir+'/sce_sys/param.json',JSON.stringify({titleId:invalid?'other':'PPSA99059'}));
       paths.set(dir+'/folder-version.txt','1.2.7');paths.set(dir+'/overdrive-service.elf','service');paths.set(dir+'/overdrive-service.receipt.json','{}');
       return {done:Promise.resolve()};
     }}});

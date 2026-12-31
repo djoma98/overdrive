@@ -33,7 +33,7 @@ test('stages once, defers activation with a live service, then shares across pro
  const f=fixture(),s=f.open(false);
  await Promise.all([s.refresh(),s.refresh()]);await s.refresh();
  assert.equal(f.requests(),1);
- const path='/data/ps5-react/PPSA99058/service/ipc/status.json';
+ const path='/data/ps5-react/PPSA99059/service/ipc/status.json';
  f.data.set(path,'{"heartbeat":50000}');
  assert.equal(s.load(),null);assert.equal(f.open(true).load(),null);
  f.data.delete(path);assert.equal(s.load().games.length,3500);assert.equal(f.open(true).load().games.length,3500);

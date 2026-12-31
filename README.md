@@ -1,16 +1,22 @@
-# Overdrive · Debrid-Link + TorBox edition
+# Overdrive Lab
 
-This unofficial fork of [MyLuxy's Overdrive 1.2.0](https://github.com/MyLuxy/overdrive/tree/2c6311ac57a15d1a9ed15577558b1ca894486220) supports Debrid-Link and TorBox together. The layout stays familiar with muted, pre-blurred lighting and translucent panels. There is no live blur pass. The project keeps the original Overdrive name, title ID, local file handling and qBittorrent option. It adds no firmware patches. Upstream lists firmware through 14.23. Treat 14.42 as unverified.
+This independent test build uses PPSA99059. Keep the stable PPSA99058 folder installed. Check that PPSA99059 is unused before copying anything. In Actions open the successful build, download Overdrive-Lab and extract once into homebrew so the executable is at `homebrew/PPSA99059/eboot.bin`. Rescan with your homebrew manager. Sign in separately. Lab has its own settings, history, service mailbox and queue. Finish active transfers before switching apps. Downloads, installed games and some network services are shared.
 
-## Get the right build
+Lab builds come from GitHub Actions only. The app updater is disabled and the scheduled catalog publishing workflows are off. Manual catalog refresh still reads the stable catalog. The original documentation below describes the stable edition where it differs.
 
-Download **Actions → build → successful run → Artifacts → Overdrive**. Extract the single ZIP once. Keep the entire `PPSA99058` folder together, including the service and its receipt. The expected layout is `homebrew/PPSA99058/eboot.bin`. Finish transfers, close Overdrive and back up the old install before switching. Move any old Overdrive image or second copy out of scanned locations. Keep your existing app data. Use the homebrew manager's rescan if needed.
+## Settings → Overdrive Lab
 
-### Folder updates
+- Host ranking learns from completed and failed transfers that reached the downloading state. The source picker uses a route after two samples per provider. Direct, TorBox and Debrid-Link have separate histories. When Ask has multiple providers, choose a default to apply ranking. Speed is a smoothed estimate in decimal MB/s. Pausing discards the unfinished interval. Turning ranking off restores normal ordering while measurements continue.
+- Preload requests preferred covers for favorites and installed games in batches of four. Leave the panel open while queuing. The shared image cache within Lab is bounded. Requests can fail and older covers can be evicted.
+- Playtime estimates use matching title IDs and process IDs in the two retained ShadowMount logs. Clocks have no dates. Long sessions, restarts and clock changes can skew totals. Last launch is a log observation only.
+- Make Room compares a target against one drive's free space and known queue reservations. Selecting a file changes the estimate only. Recheck before deleting anything manually. Unknown sizes and installation overhead may require more space.
+- Controller lights are optional and only update while the app runs. Test a short transfer and a pause first.
 
-Branch pushes produce a test ZIP only. The first switch from an image requires a manual folder install. Folder builds offer newer public releases from `djoma98/overdrive` after checking the asset name, version and SHA-256 metadata. They validate the downloaded folder before replacing files. Pause active transfers first. Catalog refreshes are independent. The upstream instructions further down refer to the original image build.
+Feature inspiration from [JVK3R / Jobee's Lair](https://github.com/JVK3R/JobeesLair). The Lab modules are independent implementations for Overdrive.
 
-To **publish a public update** after testing, explicitly push a unique tag starting with `publish-folder-` on the tested commit. This starts another build and publishes a new numbered release with `Overdrive.zip`. Alternatively, if this workflow is on the default branch, use Run workflow with the publish checkbox. Only publish builds you intend to distribute. Normal branch pushes do neither.
+## Original fork notes
+
+This unofficial fork of [MyLuxy's Overdrive 1.2.0](https://github.com/MyLuxy/overdrive/tree/2c6311ac57a15d1a9ed15577558b1ca894486220) supports Debrid-Link and TorBox together. The layout stays familiar with muted, pre-blurred lighting and translucent panels. There is no live blur pass. The project keeps the original local file handling and qBittorrent option. It adds no firmware patches. Upstream lists firmware through 14.23. Treat 14.42 as unverified.
 
 ### Connect a device
 

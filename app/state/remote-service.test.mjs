@@ -6,7 +6,7 @@ register(new URL('./download-queue-test-loader.mjs', import.meta.url), import.me
 const {createServiceClient} = await import('./remote-service.js');
 const {createDiagnostics} = await import('../../remote/diagnostics.js');
 
-const IPC = '/data/ps5-react/PPSA99058/service/ipc';
+const IPC = '/data/ps5-react/PPSA99059/service/ipc';
 const NEW = 'new-build-identity';
 const OLD = 'old-build-identity';
 

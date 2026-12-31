@@ -10,8 +10,8 @@ const {titleDir, stateDir} = await import('./state-dir.js');
 // to outlive the app goes to the title's folder on the console's disk, where the queue and the
 // image cache already are.
 test('the state lives on the console disk, not in the sandbox', () => {
-  assert.equal(titleDir('ps5'), '/data/ps5-react/PPSA99058');
-  assert.equal(stateDir('ps5'), '/data/ps5-react/PPSA99058/overdrive');
+  assert.equal(titleDir('ps5'), '/data/ps5-react/PPSA99059');
+  assert.equal(stateDir('ps5'), '/data/ps5-react/PPSA99059/overdrive');
   assert.notEqual(stateDir('ps5'), '/download0/overdrive');
 });
 

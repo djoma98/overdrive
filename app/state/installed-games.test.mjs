@@ -161,9 +161,9 @@ test('a release of another region checks that region\'s install', () => {
 });
 
 test('a homebrew app is never refused, since its version is the app\'s own and not the console\'s', () => {
-  const {fs} = consoleWith({PPSA99058: param('01.000.000')});
-  const app = {id: 'homebrew:overdrive', titleId: 'PPSA99058', homebrew: {version: '0.9'}};
-  assert.deepEqual(installCheck(fs, app, {filename: 'PPSA99058-0.9.pkg', version: '0.9'}), {state: 'none'});
+  const {fs} = consoleWith({PPSA99059: param('01.000.000')});
+  const app = {id: 'homebrew:overdrive', titleId: 'PPSA99059', homebrew: {version: '0.9'}};
+  assert.deepEqual(installCheck(fs, app, {filename: 'PPSA99059-0.9.pkg', version: '0.9'}), {state: 'none'});
 });
 
 test('off the PS5 nothing reports installed', () => {

@@ -2,7 +2,7 @@ import {FileSystem,Packages,Platform,Notifications} from '@ps5-react/core';
 import {createMailbox} from '../../remote/service/mailbox.js';
 import {createDiagnostics} from '../../remote/diagnostics.js';
 
-const DIRECTORY='/data/ps5-react/PPSA99058/service';
+const DIRECTORY='/data/ps5-react/PPSA99059/service';
 export const serviceAvailable=()=>Platform.OS==='ps5'&&!Platform.isHeadless&&FileSystem.exists('/app0/overdrive-service.elf');
 let client;
 export function serviceClient(){return client??=(createServiceClient({fs:FileSystem,packages:Packages,notify:message=>Notifications.show('Overdrive',message)}));}

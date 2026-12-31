@@ -40,7 +40,7 @@ import { Http, Text, View, useIsFocused } from '@ps5-react/core';
     const [found, setFound] = useState(null);
     const page = info.page;
     const meta = found?.page === page ? found.meta : null;
-    const filename = checked?.name || meta?.name || info.named;
+    const filename = checked?.name || meta?.name || release.bbFilename || info.named;
     const shown = sourceSize(release, measured, checked, meta);
     const size = shown.bytes ? (shown.exact ? "" : "≈") + formatBytes(shown.bytes) : "";
     useEffect(() => {

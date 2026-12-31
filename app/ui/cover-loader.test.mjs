@@ -8,9 +8,9 @@ function fixture(key,urls){
   const stop=coverLoader(key,urls,r=>values.push(r),clock);
   return {stop,tasks,values,get request(){return values.at(-1)},tick(){const [n,f]=tasks.entries().next().value;tasks.delete(n);f()}};
 }
-test('archive icons have a detail image fallback at original resolution',()=>{
+test('portrait cards never substitute landscape shots when a poster exists',()=>{
   const hero='https://image.api.playstation.com/a.png?w=1920&thumb=false',cover='https://archive.org/a.png';
-  assert.deepEqual(coverChoices({cover,hero,coverFallbacks:[cover,'other']}),['other',hero,cover]);
+  assert.deepEqual(coverChoices({cover,hero,coverFallbacks:[cover,'other']}),['other',cover]);
   assert.deepEqual(coverChoices({cover,hero,square:true}),[cover]);
 });
 test('a late result cannot overwrite a fallback, and cached successes are tried first',()=>{

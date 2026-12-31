@@ -74,6 +74,8 @@ import { vikingLinkPage } from './viking-capture.js';
     } catch {
       return false;
     }
+    if (kind === "buzzheavier" && release.bbEditorial === true && release.requiresBrowser === true &&
+        release.url === release.browserUrl && /^https:\/\/buzzheavier\.com\/[a-zA-Z0-9]{12}$/.test(release.url)) return false;
     if (kind === "vikingfile" || vikingLinkPage(release) || /archive\.org$/i.test(release.provider || "") || testing(release)) return false;
     return kind === "browser" || kind === "datanodes" || kind === "buzzheavier";
   }

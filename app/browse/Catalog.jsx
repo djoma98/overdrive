@@ -4,6 +4,8 @@
 import '../assets/Inter-Regular.ttf';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { makeLookahead } from './lookahead.js';
+import { coverChoices } from '../ui/cover-loader.js';
 import { ActiveFilters } from './ActiveFilters.jsx';
 import { EmptyState } from './EmptyState.jsx';
 import { SortSelect } from './SortSelect.jsx';
@@ -25,23 +27,7 @@ import { FocusScope, Image, Text, View, VirtualList, useIsFocused } from '@ps5-r
   var CARD_HEIGHT = 243 + DETAILED_CAPTION;
   var FIRST = COLUMNS * 3;
   var STEP = 3;
-  var AHEAD = [2, 3];
-  var SETTLE_MS2 = 450;
-  var fetched = /* @__PURE__ */ new Set();
-  var settle2 = null;
   var coverBox = { width: px(CARD_WIDTH), height: px(Math.round(CARD_WIDTH * 4 / 3)), resizeMode: "cover" };
-  function prefetchBelow(games2, index) {
-    clearTimeout(settle2);
-    settle2 = setTimeout(() => prefetchRows(games2, index), SETTLE_MS2);
-  }
-  function prefetchRows(games2, index) {
-    const row = Math.floor(index / COLUMNS);
-    for (const game of games2.slice((row + AHEAD[0]) * COLUMNS, (row + AHEAD[1]) * COLUMNS)) {
-      if (!game.art.cover || fetched.has(game.id)) continue;
-      fetched.add(game.id);
-      Image.prefetch(game.art.cover, coverBox).catch(() => fetched.delete(game.id));
-    }
-  }
   var sameGrid = (a, b) => a.signature === b.signature && a.enter === b.enter && a.games.length === b.games.length && a.games.every((game, i) => game === b.games[i]);
   var Grid = (0, memo)(function Grid2({ games: games2, enter: enter3 }) {
     const { openGame } = useNavActions();
@@ -56,6 +42,9 @@ import { FocusScope, Image, Text, View, VirtualList, useIsFocused } from '@ps5-r
       const id = setTimeout(() => setFilled((count) => count + STEP), 0);
       return () => clearTimeout(id);
     }, [filled]);
+    const ahead = useMemo(()=>makeLookahead(COLUMNS,game=>coverChoices(game.art)[0],
+      uri=>Image.prefetch(uri,coverBox)),[]);
+    useEffect(()=>()=>ahead.cancel(),[ahead]);
     const all = (0, useRef)(games2);
     all.current = games2;
     const renderItem = (0, useCallback)(
@@ -68,11 +57,11 @@ import { FocusScope, Image, Text, View, VirtualList, useIsFocused } from '@ps5-r
           rowEnd: index % COLUMNS === COLUMNS - 1 || index === all.current.length - 1,
           rowStart: index % COLUMNS === 0,
           enterDelay: entering.current ? index * STAGGER : void 0,
-          onFocus: () => prefetchBelow(all.current, index),
+          onFocus: () => ahead.focus(all.current,index),
           onPress: () => openGame(game.id, `card:${game.id}`)
         }
       ),
-      [openGame]
+      [openGame,ahead]
     );
     return /* @__PURE__ */ (0, jsx)(
       VirtualList,

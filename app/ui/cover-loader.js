@@ -84,5 +84,5 @@ export function coverChoices(art) {
   const choices = posters.filter(url=>!archive(url));
   const high = choices.filter(url=>url.startsWith('https://images.igdb.com/') && url.includes('/t_cover_big/'))
     .map(url=>url.replace('/t_cover_big/','/t_cover_big_2x/'));
-  return [...new Set([...high, ...choices, art.hero, ...posters.filter(archive)].filter(Boolean))];
+  return [...new Set([...high, ...choices, ...posters.filter(archive), ...(posters.length ? [] : [art.hero])].filter(Boolean))];
 }

@@ -119,6 +119,11 @@ export function createServiceQueue(control) {
   const jobs=()=>{if(control.state)known=control.state.jobs||[];return known;};
   const queue={snapshot:jobs,subscribe:listener=>control.subscribe(()=>listener(jobs())),get awake(){return control.state?.awake===true;},get installs(){return true;}};
   const send=(method,values)=>control.request('queue.'+method,{values});
+  // Batch submission waits for each reply. Preserve the normal synchronous API.
+  queue.enqueueConfirmed=async(game,release,root,options={})=>{
+    if(!control.state)throw new Error(control.error||'Background service is starting. Try again shortly.');
+    return await send('enqueue',[{id:game.id,title:game.title,titleId:game.titleId},release,root,options]);
+  };
   queue.enqueue=(game,release,root,options={})=>{
     if(!control.state){void control.ensure({retry:true}).catch(()=>{});throw new Error(control.error||'The background service is starting. Please try again shortly.');}
     // Queue identity is deterministic in the existing engine, including duplicate suppression.

@@ -237,6 +237,7 @@ import { DownloadFormats, FileSystem, Platform, Text, View, motion } from '@ps5-
     const openOptions = () => onRequestDialog({ kind: "options", title: game.title, items: options });
     const [pulse3, setPulse] = (0, useState)(false);
     const hidden = (1 - progress) * WIDTH6;
+    const editionFocus = !game.homebrew && releases.length && release ? `edition-review:${game.id}` : null;
     const sourceFocus = `download-source:${game.id}`;
     const storageFocus = `download-storage:${game.id}`;
     const moreFocus = `download-more:${game.id}`;
@@ -247,6 +248,7 @@ import { DownloadFormats, FileSystem, Platform, Text, View, motion } from '@ps5-
     const sourceChoice = (releases.length > 1 || releases.notes?.length > 0) || editions.length > 1;
     const chain = [
       mainFocus,
+      editionFocus,
       choosing && release && sourceChoice && sourceFocus,
       !job2 && roots.length > 1 && storageFocus,
       browser && browserFocus,
@@ -304,6 +306,7 @@ import { DownloadFormats, FileSystem, Platform, Text, View, motion } from '@ps5-
         detail2 ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#8a8a94", lineHeight: 30 }, children: detail2 }) : null
       ] }),
       problem ? /* @__PURE__ */ (0, jsx)(ProblemNote, { title: problem.title, action: problem.action }) : notice ? /* @__PURE__ */ (0, jsx)(Text, { style: { width: 408, fontFamily: "Inter-Regular", fontSize: 21, color: "#a3a3ab", numberOfLines: 3, ellipsizeMode: "tail", lineHeight: 30 }, children: notice.slice(0, 160) }) : null,
+      editionFocus && (0,jsx)(Button2,{label:"Download Complete Edition",size:"sm",variant:"outline",focusKey:editionFocus,nextFocusDown:after(editionFocus),onPress:()=>onRequestDialog({kind:"complete",game,root:roots[storage],from:editionFocus})}),
       choosing && release ? /* @__PURE__ */ (0, jsx)(
         Choice,
         {

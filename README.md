@@ -4,6 +4,15 @@ This independent test build uses PPSA99059. Keep the stable PPSA99058 folder ins
 
 Lab builds come from GitHub Actions only. The app updater is disabled and the scheduled catalog publishing workflows are off. Manual catalog refresh still reads the stable catalog. The original documentation below describes the stable edition where it differs.
 
+## Download Complete Edition
+
+Open a game and select **Download Complete Edition**. Review the list, toggle individual files, or use **Replace** to browse mirrors in that component. This uses the drive selected on the game page. The normal Download action remains available.
+
+- The base game, eligible update and DLC are suggested from the catalog. Fixes and backports start off. Generic packs that may overlap named DLC also start off. A single archive cannot be split into individual add-ons.
+- Known conflicts block submission. Missing metadata may prevent region, version or installed DLC detection. Verify labels before confirming. Totals exclude unknown sizes and estimates can change.
+- Select one route for the batch. Direct is the starting choice when the provider setting is Ask. If a linked provider cannot be confirmed for every selected file, switch routes or replace or exclude the affected file. Browser steps may still be required.
+- **Queue selected files** adds one job per component in order. If a later request fails, accepted jobs stay in Downloads. Check the queue before retrying a timeout. Installation is separate.
+
 ## Settings → Overdrive Lab
 
 - Host ranking learns from completed and failed transfers that reached the downloading state. The source picker uses a route after two samples per provider. Direct, TorBox and Debrid-Link have separate histories. When Ask has multiple providers, choose a default to apply ranking. Speed is a smoothed estimate in decimal MB/s. Pausing discards the unfinished interval. Turning ranking off restores normal ordering while measurements continue.

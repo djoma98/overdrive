@@ -26,7 +26,7 @@ jobs:
       - name: Build and verify BlackBox-only catalog
         run: |
           python3 tools/test_blackbox.py
-          node --test app/state/lab.test.mjs app/game/folder-build.test.mjs app/state/update-feeds.test.mjs app/state/browser-mode.test.mjs
+          node --test app/game/edition.test.mjs app/state/remote-service-enqueue.test.mjs app/state/lab.test.mjs app/game/folder-build.test.mjs app/state/update-feeds.test.mjs app/state/browser-mode.test.mjs
           bash tools/bb-refresh.sh "$RUNNER_TEMP/bb-publish"
 
       - name: Install the toolchain

@@ -43,3 +43,15 @@ test('the list stays while the service is silent and follows it again when it an
   report(null);
   assert.deepEqual(seen, [[], ['a', 'b'], ['a', 'b'], ['b'], [], []]);
 });
+
+test('Complete Edition waits for the service queue result and propagates refusal',async()=>{
+ const control={state:{jobs:[]},request:async(method,{values})=>{
+   assert.equal(method,'queue.enqueue');
+   assert.equal(values[3].editionPart,'1/2 Base game');
+   return 'game/base';
+ }};
+ const q=createServiceQueue(control);
+ assert.equal(await q.enqueueConfirmed({id:'game'},{id:'base'},'/data',{editionPart:'1/2 Base game'}),'game/base');
+ control.request=async()=>{throw Error('Insufficient space');};
+ await assert.rejects(q.enqueueConfirmed({id:'game'},{id:'base'},'/data'),/Insufficient space/);
+});

@@ -2669,7 +2669,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
       },
       // `streamMode`: "console" hands a PKG to the PS5's own Downloads, "here" keeps it in Overdrive;
       // none tries the console first, as before the question existed.
-      enqueue(game, release, root2, { streamMode, reinstall = false, debrid } = {}) {
+      enqueue(game, release, root2, { streamMode, reinstall = false, debrid, editionPart } = {}) {
         const id = `${game.id}/${release.id}`;
         const existing = jobs.find((job2) => job2.id === id);
         if (existing) return existing.id;
@@ -2701,6 +2701,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
           // for it, and the files carry it, so it is no "another game?" warning.
           titleId: release.titleId || game.titleId || game.id,
           title: game.title,
+          ...(editionPart ? {editionPart} : {}),
           release: { ...release },
           requestedId: release.id,
           root: root2,

@@ -42,7 +42,7 @@ export function buildRows(releases,prefer,check){
     const type=kind(r),key=type==='dlc'?'dlc/'+dlcKey(r):type;
     if(!groups.has(key))groups.set(key,[]);
     const list=groups.get(key);
-    if(!list.some(x=>sameRelease(x,r)))list.push(r);
+    if(!list.some(x=>sameRelease(x,r)&&Boolean(x.bbAlternate)===Boolean(r.bbAlternate)))list.push(r);
   }
   const rows=[];
   for(const type of Object.keys(names))for(const [key,choices] of groups){

@@ -6,7 +6,7 @@ import { vikingLinkPage } from './viking-capture.js';
 
   // Set either value to true and rebuild to restore that provider.
   // These switches apply even when the general browser-host pause is disabled.
-  const PROVIDER_ENABLED = { filekeeper: true, datanodes: false };
+  const PROVIDER_ENABLED = { filekeeper: true, datanodes: true };
   function providerKey(value) {
     const name = String(value || "").trim().toLowerCase().replace(/^www\./, "");
     if (/^(?:filekeeper(?:\.net)?|filek)$/.test(name) || name.endsWith(".filekeeper.net")) return "filekeeper";
@@ -60,8 +60,8 @@ import { vikingLinkPage } from './viking-capture.js';
   }
   // The catalog's own host keys (game.providers) whose every source needs the browser.
   var PAUSED_FILTERS = /* @__PURE__ */ new Set([
-    "1fichier", "datavaults", "buzzheavier", "gofile", "rapidgator", "filecrypt",
-    "ranoz", "transfer", "mega", "urlvanish", "fileditchfiles", "tinyurl", "fuckingfast", "rootz.so",
+    "1fichier", "datavaults", "gofile", "rapidgator", "filecrypt",
+    "ranoz", "transfer", "mega", "urlvanish", "fileditchfiles", "tinyurl", "fuckingfast",
     "1024terabox"
   ]);
   function pausedSource(release) {
@@ -74,11 +74,10 @@ import { vikingLinkPage } from './viking-capture.js';
     } catch {
       return false;
     }
-    if (kind === "buzzheavier" && release.bbEditorial === true && release.requiresBrowser === true &&
-        release.url === release.browserUrl && /^https:\/\/buzzheavier\.com\/[a-zA-Z0-9]{12}$/.test(release.url)) return false;
+    if (['buzzheavier','rootz','blinkupload'].includes(kind)) return false;
     if (kind === "vikingfile" || vikingLinkPage(release) || /archive\.org$/i.test(release.provider || "") || testing(release)) return false;
-    return kind === "browser" || kind === "datanodes" || kind === "buzzheavier";
+    return kind === "browser" || kind === "datanodes";
   }
-  var pausedFilter = (host) => PROVIDER_ENABLED[providerKey(host)] === false || DISABLED_FILTERS.has(host) || PAUSE_BROWSER_HOSTS && PAUSED_FILTERS.has(host);
+  var pausedFilter = (host) => PROVIDER_ENABLED[providerKey(host)] === false || DISABLED_FILTERS.has(providerKey(host).replace(/\.com$/, '')) || PAUSE_BROWSER_HOSTS && PAUSED_FILTERS.has(providerKey(host).replace(/\.(?:com|io|org|net)$/, ''));
 
 export { PROVIDER_ENABLED, pausedFilter, pausedSource };

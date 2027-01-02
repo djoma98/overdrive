@@ -68,6 +68,8 @@ jobs:
         working-directory: ps5-react
         run: python3 tools/build_ps5.py --app-dir "$GITHUB_WORKSPACE/app" --llvm /usr/bin --with-service
 
+      - name: Test service timing and catalog policy
+        run: node --test app/state/continuity.test.mjs app/state/remote-service.test.mjs app/state/paused-hosts.test.mjs
       - name: Stage the folder install
         run: |
           set -euo pipefail
@@ -79,6 +81,18 @@ jobs:
             test -s "$required"
           done
           python3 -c 'import json; assert json.load(open("sce_sys/param.json"))["titleId"] == "PPSA99059"'
+
+      - name: Build and check exFAT from the same app folder
+        run: |
+          sudo bash packaging/make-exfat.sh stage/PPSA99059 "$PWD/Overdrive-Lab.exfat" ODLAB
+          sudo chown "$(id -u):$(id -g)" Overdrive-Lab.exfat
+          test -s Overdrive-Lab.exfat
+          fsck.exfat -n Overdrive-Lab.exfat
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Overdrive-Lab-exFAT
+          path: Overdrive-Lab.exfat
+          if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         with:

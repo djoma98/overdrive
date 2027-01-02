@@ -26,6 +26,7 @@ for(const game of [...games,...twins]){
   const releases=cache(path), sections=sourceSections(releases);
   const seen=new Set();
   function record(r,status){
+    if(r.bbAlternate)return;
     seen.add(r.id);
     view.set(key(game.id,r.browserUrl||r.url),{status,category:r.category});
     summary[status]++;
@@ -52,15 +53,21 @@ console.log('Source accounting',summary);
 assert.equal(summary.untracked,0,'Unaccounted release records');
 if(process.argv[2]){
  const feed=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
- const totals={};
+ const totals={}, omissions={hidden:0,replaced:0,unexplained:0};
+ const backupPath=process.argv[2].replace(/[^/]+$/,'backup.json');
+ const panel=fs.existsSync(backupPath)?JSON.parse(fs.readFileSync(backupPath,'utf8')).overrides:feed.overrides;
+ const hidden=new Set(panel?.hidden||[]);
+ const replaced=new Set((panel?.custom||[]).filter(c=>c.sources?.length).map(c=>c.id));
+ for(const [id,row] of Object.entries(panel?.overrides||{}))if(Array.isArray(row.sources))replaced.add(id);
  for(const g of (feed.catalog||feed).games){
    for(const l of g.links||[]){
      const kind=g.category==='game'?l.kind||'game':g.category;
      const counts=totals[kind]??={selectable:0,unavailable:0,absent:0,differentCategory:0};
      const item=view.get(key(g.id,l.url));
+     if(!item)omissions[hidden.has(g.id)?'hidden':replaced.has(g.id)?'replaced':'unexplained']++;
      counts[item?.status||'absent']++;
      if(item&&kind!=='game'&&item.category!==kind)counts.differentCategory++;
    }
  }
- console.log('Feed comparison',totals);
+ console.log('Feed comparison',totals,'Omissions',omissions);
 }

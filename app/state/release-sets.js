@@ -41,7 +41,8 @@ import { archivePassword } from './archive-password.js';
     const groups = /* @__PURE__ */ new Map();
     const output = [];
     for (const release of releases) {
-      const match = !isPatchOnly(release) && /\bpart\s*(\d+)\b/i.exec(release.label || release.volume || "");
+      const volume=release.bbCatalog && (release.bbFilename||release.fileName||release.label||'').match(/(?:^|[ ._-])(?:part|pt)[ ._-]*(\d{1,4})(?=[ ._-]|$)/i);
+      const match = !isPatchOnly(release) && /\bpart\s*(\d+)\b/i.exec(release.label || release.volume || "") || (!isPatchOnly(release) && volume);
       if (!match) {
         output.push(release);
         continue;
@@ -51,9 +52,9 @@ import { archivePassword } from './archive-password.js';
         output.push({ ...release, unavailableReason: "Invalid volume number." });
         continue;
       }
-      const label = (release.label || "").replace(/\bpart\s*\d+\b/i, "").trim();
+      const label = (release.label || "").replace(/(?:^|[ ._-])(?:part|pt)[ ._-]*\d+(?=[ ._-]|$)/i, "").trim();
       const record = release.record ?? release.id.replace(/-\d+$/, "");
-      const key = `${record}/${hostKey(release.provider)}/${label.toLowerCase()}`;
+      const key = `${release.category||"game"}/${record}/${hostKey(release.provider)}/${label.toLowerCase()}`;
       let group = groups.get(key);
       const first = group?.parts.find((part2) => part2.number === 1);
       if (number2 === 1 && first && !first.sources.some((source2) => source2.url === release.url && source2.browserUrl === release.browserUrl)) group = void 0;

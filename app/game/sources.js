@@ -25,7 +25,7 @@ import { formatBytes } from '../state/size.js';
     const edition2 = split >= 0 && text.slice(split + 3).toLowerCase().startsWith(host2) ? text.slice(0, split) : text;
     return provider.toLowerCase().startsWith(edition2.toLowerCase()) ? "" : edition2;
   }
-  var GATED = /* @__PURE__ */ new Set(["vikingfile", "buzzheavier"]);
+  var GATED = /* @__PURE__ */ new Set(["vikingfile", "buzzheavier", "rootz", "blinkupload"]);
   function access(release) {
     const first = release.parts?.[0]?.sources[0] ?? release;
     let kind;
@@ -59,7 +59,7 @@ import { formatBytes } from '../state/size.js';
   // An Archive.org source once refused with HTTP 401 is not dead: the collection opens with the
   // account's sign-in (state/archive-account.js). With its credentials set the stored reason is
   // stale, so the source is listed and can be downloaded as any other.
-  var blocked = (release) => Boolean(release.unavailableReason) && !(archiveAccount.enabled() && archiveAccount.isArchive(release.browserUrl || release.url || ""));
+  var blocked = (release) => release.health === "dead" || Boolean(release.unavailableReason) && !(archiveAccount.enabled() && archiveAccount.isArchive(release.browserUrl || release.url || ""));
   function describeSource(release) {
     const parts = release.parts?.length;
     const detail2 = [
@@ -72,11 +72,11 @@ import { formatBytes } from '../state/size.js';
     const speed = SPEED[release.provider.toLowerCase()];
     const refused = blocked(release);
     return {
-      name: release.provider.replace(/^www\./, ""),
+      name: release.provider.replace(/^www\./, "") + (release.altLink ? " · Alternate link" : ""),
       detail: speed ? [detail2, t(speed)].filter(Boolean).join(" \xB7 ") : detail2,
       size: release.sizeBytes ? formatBytes(release.sizeBytes) : null,
       group: refused ? "unavailable" : reach,
-      reason: refused ? release.unavailableReason : null,
+      reason: refused ? (release.unavailableReason || "Reported dead") : null,
       status: refused ? null : compatibility(release)
     };
   }

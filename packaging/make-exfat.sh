@@ -167,6 +167,9 @@ report_volume "mounted, after the copy"
 src=$(find "$app" -type f | wc -l)
 dst=$(find "$mnt" -type f | wc -l)
 [ "$src" = "$dst" ] || { echo "error: wrote $dst files, the app has $src" >&2; exit 1; }
+for file in eboot.bin sce_sys/param.json overdrive-service.elf overdrive-service.receipt.json folder-version.txt; do
+    if [ -f "$app/$file" ]; then cmp "$app/$file" "$mnt/$file"; fi
+done
 echo "make-exfat: $dst files copied, the app has $src"
 umount "$mnt" || fusermount -u "$mnt"
 mounted=0

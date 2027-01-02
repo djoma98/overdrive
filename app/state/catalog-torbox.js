@@ -48,7 +48,7 @@ function createCatalogTorboxResolver({ http, getKey, fallback, now = Date.now,
   async function resolve(release, context = {}) {
     const key = getKey();
     // Captured/manual links and split manifests retain their explicit route.
-    if (!context.catalog || !key || context.directURL || release.manifestUrl ||
+    if (release.altLink || !context.catalog || !key || context.directURL || release.manifestUrl ||
         release.headers && Object.keys(release.headers).length) return fallback.resolve(release, context);
     const url = release.browserUrl || release.url;
     let host, entry;

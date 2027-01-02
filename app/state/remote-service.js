@@ -13,7 +13,29 @@ export function createServiceClient({fs,packages,notify=()=>{},now=Date.now,slee
   const mailbox=createMailbox(fs,DIRECTORY+'/ipc',diagnostics),listeners=new Set();
   let state=null,starting=null,serial=0,last='',failure='',expected=null,lastNotification='',replaced=false,replacementFailure='',pausedForReplacement=false;
   try{expected=JSON.parse(fs.readFile('/app0/overdrive-service.receipt.json')).identity;}catch{}
-  const fresh=()=>state&&now()-state.heartbeat<5000&&state.protocol===1;
+  // Different runtimes advance Date.now independently. A changing service stamp
+  // proves progress even if their clocks are hours apart.
+  let stamp, seenAt, identity, skewed=false;
+  const fresh=()=>state && seenAt!=null && now()-seenAt>=0 && now()-seenAt<5000;
+  function observe(next){
+    if(next?.stopped){stamp=seenAt=undefined;state=null;return false;}
+    if(next?.protocol===1 && Number.isFinite(next.heartbeat) && next.heartbeat>0){
+      const time=now(), offset=Math.abs(time-next.heartbeat);
+      if(stamp!==next.heartbeat || identity!==next.identity){
+        const moving=stamp!=null && identity===next.identity;
+        stamp=next.heartbeat;identity=next.identity;
+        // Only bootstrap a recent snapshot. A cold stale file must advance first.
+        seenAt=moving?time:offset<5000?time-offset:undefined;
+        if(moving && offset>=5000 && !skewed){
+          diagnostics.emit('heartbeat.skew',{ageMs:offset});skewed=true;
+        }
+        if(offset<2000)skewed=false;
+      }
+      if(seenAt!=null)state=next;
+    }
+    if(!fresh())state=null;
+    return !!state;
+  }
   const publish=()=>{for(const listener of listeners)listener(state);};
   /** An older build's service ignores this build's identity, so it is paused, asked to stop and replaced instead of blocking every action. */
   const busy=()=>pausedForReplacement?BUSY+' and resume your paused downloads in Downloads.':BUSY+'.';
@@ -25,7 +47,7 @@ export function createServiceClient({fs,packages,notify=()=>{},now=Date.now,slee
       if(old.awake===true) {
         const pauses=new Set(active.map(job=>{const id=nextId();mailbox.submit(id,'queue.pause',{values:[job.id]});return id;}));
         pausedForReplacement=active.length>0;
-        const settled=()=>{const status=mailbox.status();return !status||status.awake!==true||now()-status.heartbeat>=5000;};
+        const settled=()=>{const status=mailbox.status();return status?.stopped===true||status?.awake===false;};
         for(let waited=now();!settled();await sleep(100)){
           for(const id of pauses)if(mailbox.response(id))pauses.delete(id);
           if(now()-waited>=15000)throw new Error(busy());
@@ -43,8 +65,8 @@ export function createServiceClient({fs,packages,notify=()=>{},now=Date.now,slee
     diagnostics.emit('service.replaced',{durationMs:now()-started,jobs:active.length});
   }
   async function ensure({compatibleOnly=true,retry=false}={}){
-    state=mailbox.status()||state;
-    if(starting&&replaced)return starting;
+    if(starting)return starting;
+    observe(mailbox.status());
     const older=compatibleOnly&&!replaced&&fresh()&&expected&&state.identity!==expected;
     if(fresh()&&!older) {
       if(compatibleOnly&&expected&&state.identity!==expected)throw new Error(replacementFailure||MISMATCH);
@@ -59,15 +81,19 @@ export function createServiceClient({fs,packages,notify=()=>{},now=Date.now,slee
       const started=now();
       if(older)await replaceOlderService(state);
       if(mailbox.status()?.stopped)await sleep(1000);
-      const check=mailbox.status();
-      if(check&&!check.stopped&&now()-check.heartbeat<5000){
-        if(expected&&check.identity!==expected)throw new Error(MISMATCH);
-        state=check;return;
+      // Recheck across multiple 500 ms publication intervals before launching.
+      let check=mailbox.status();
+      for(let i=0;i<6 && check && !check.stopped && !observe(check);i++){
+        await sleep(250);check=mailbox.status();
+      }
+      if(observe(check)){
+        if(compatibleOnly&&expected&&state.identity!==expected)throw new Error(MISMATCH);
+        return;
       }
       await packages.startService();
       diagnostics.emit('loader.ready',{durationMs:now()-started});
       for(let i=0;i<100;i++){
-        state=mailbox.status();if(fresh()){
+        if(observe(mailbox.status())){
           if(compatibleOnly&&expected&&state.identity!==expected)throw new Error(MISMATCH);
           return;
         }
@@ -93,19 +119,25 @@ export function createServiceClient({fs,packages,notify=()=>{},now=Date.now,slee
     throw new Error('The service has not answered. Check Downloads before repeating this action.');
   }
   const timer=setInterval(()=>{
-    const next=mailbox.status();
-    if(next&&now()-next.heartbeat<5000){if(!state)diagnostics.emit('heartbeat.ready',{ageMs:now()-next.heartbeat,protocol:next.protocol});state=next;failure='';lastNotification='';const encoded=JSON.stringify(next);if(encoded!==last){last=encoded;publish();}}
-    else if(state){diagnostics.emit('heartbeat.lost',{ageMs:now()-state.heartbeat});state=null;publish();}
+    const was=state;
+    if(observe(mailbox.status())){
+      if(!was)diagnostics.emit('heartbeat.ready',{ageMs:now()-seenAt,protocol:state.protocol});
+      failure='';lastNotification='';
+      const encoded=JSON.stringify(state);
+      if(encoded!==last){last=encoded;publish();}
+    }else if(was){
+      diagnostics.emit('heartbeat.lost',{ageMs:now()-(seenAt??now())});last='';publish();
+    }
   },500);
   void ensure().catch(()=>{});
-  return {request,ensure,dispose(){clearInterval(timer);listeners.clear();},get state(){return state;},get error(){return failure;},subscribe(listener){listeners.add(listener);listener(state);return()=>listeners.delete(listener);}};
+  return {request,ensure,isLive:()=>observe(mailbox.status()),dispose(){clearInterval(timer);listeners.clear();},get state(){return state;},get error(){return failure;},subscribe(listener){listeners.add(listener);listener(state);return()=>listeners.delete(listener);}};
 }
 export async function stopForUpdate() {
   if(!serviceAvailable())return;
   const box=createMailbox(FileSystem,DIRECTORY+'/ipc',createDiagnostics('app.update'));
   const status=box.status();
   if(!status||status.stopped)return;
-  if(status.awake||Date.now()-status.heartbeat>=5000)
+  if(status.awake||!client?.isLive())
     throw new Error('Wait for transfers to finish and reopen Overdrive before updating.');
   if(!client)throw new Error('Reopen Overdrive to verify the service before updating.');
   await client.request('service.stop');

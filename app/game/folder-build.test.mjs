@@ -70,5 +70,7 @@ test('wrong title and failed swaps leave old executable intact',async()=>{
 test('workflow stages a single app folder with the service',()=>{
   const workflow=fs.readFileSync(new URL('../../.github/workflows/build.yml',import.meta.url),'utf8');
   assert.match(workflow,/--with-service/);assert.match(workflow,/path: stage\//);
-  assert.doesNotMatch(workflow,/Overdrive\.exfat|update\.zip/);
+  assert.match(workflow,/make-exfat\.sh stage\/PPSA9905[89]/);
+  assert.match(workflow,/path: Overdrive(?:-Lab)?\.exfat/);
+  assert.doesNotMatch(workflow,/update\.zip/);
 });

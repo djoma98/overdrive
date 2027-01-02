@@ -23,10 +23,26 @@ import { isDlcPack, isPatchOnly, releaseSets } from './release-sets.js';
         // console installs them, so offering them only leads to a download that then says there was
         // nothing to install. A DLC in a PS5 package stays, as does anything holding the game itself.
         const notes = [];
+        // Also handle installed snapshots made before these page types were known.
+        for(const r of parsed){
+          if(!r.bbCatalog)continue;
+          const url=r.browserUrl||r.url;
+          if(r.health==='dead')r.unavailableReason='Reported dead';
+          if(r.unavailableReason==='Unverified file or unsupported host' &&
+             (!r.browserUrl||r.browserUrl===r.url) &&
+             /^https:\/\/(?:www\.)?(?:rootz\.so\/d\/[\w-]{4,32}|blinkupload\.com\/[a-z]\/[\w-]{16}|buzzheavier\.com\/[a-z0-9]{12}|datanodes\.(?:to|co)\/[a-z0-9]{12}(?:\/[^?#\\\s]+)?)\/?$/i.test(url)){
+            delete r.unavailableReason;
+            r.requiresBrowser=true;
+            r.browserUrl=url;
+          }
+        }
         releases = releaseSets(parsed.filter(release => {
           const paused = pausedSource(release);
           const filtered = !(release.source === 'blackbox-extra' && release.bbAddon === true) &&
             (isDlcPack(release) || isPatchOnly(release));
+          if(release.bbCatalog && (release.health==='dead'||release.partOnly)){
+            notes.push({...release,reason:release.partOnly?'Individual volume':'Reported dead'});return false;
+          }
           if (release.bbCatalog && (paused || filtered || (release.unavailableReason && release.provider !== "Archive.org"))) {
             notes.push({...release, reason: paused ? 'Provider paused' : release.unavailableReason || 'Unsupported format'});
             return false;
@@ -47,6 +63,12 @@ import { isDlcPack, isPatchOnly, releaseSets } from './release-sets.js';
           }
           for(const r of parsed)if(r.bbCatalog&&!accounted.has(r.id))notes.push({...r,reason:'Conflicting multipart volume'});
         }
+        const ids=new Set(releases.map(r=>r.id));
+        releases=releases.flatMap(r=>{
+          if(!r.bbCatalog||r.parts||r.altLink||!r.id||ids.has(r.id+'-alt')||r.unavailableReason||
+             !/^https:\/\/(?:www\.)?buzzheavier\.com\/[a-z0-9]{12}$/i.test(r.browserUrl||r.url))return [r];
+          return [r,{...r,id:r.id+'-alt',altLink:true,bbAlternate:true}];
+        });
         if (notes.length) Object.defineProperty(releases, 'notes', {value:notes});
         if (games2.size === KEPT2) games2.delete(games2.keys().next().value);
       }

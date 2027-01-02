@@ -47,6 +47,14 @@ def compile_data(archive,feeds,out):
         if r.get('platform') and r['platform']!=('ps4' if i.startswith('CU') else 'ps5'):return
         if not all(isinstance(r.get(k),str) for k in ('provider','format','label')):return
         if r.get('titleId') and not ID.fullmatch(r['titleId']):return
+        if r.get('health')=='dead':
+            r=dict(r,unavailableReason='Reported dead')
+        url=r.get('browserUrl') or r['url']
+        if r.get('unavailableReason')=='Unverified file or unsupported host' and url==r['url']:
+            match=re.fullmatch(r'https://(?:www\.)?(rootz\.so/d/[\w-]{4,32}|blinkupload\.com/[a-z]/[\w-]{16}|buzzheavier\.com/[a-z0-9]{12}|datanodes\.(?:to|co)/[a-z0-9]{12}(?:/[^?#\\\s]+)?)/?',url,re.I)
+            if match:
+                r=dict(r,browserUrl=url,requiresBrowser=True,flow=match[1].split('.')[0].lower())
+                r.pop('unavailableReason')
         label=r['label']
         if (r.get('format')=='binary' and not r.get('bbAddon') and
             not re.search(r'\b(?:full|game|base|incl\w*|with)\b|\+\s*(?:all\s+)?dlc|\bpart\s*\d+',label,re.I)):
@@ -56,11 +64,13 @@ def compile_data(archive,feeds,out):
             if kind:r=dict(r,category=kind,bbAddon=True,source='blackbox-extra')
         url=r.get('browserUrl') or r['url']
         u=urlsplit(url)
-        key=(mirror_key(url),u.query,u.fragment if u.netloc in ('link-vault.org','mega.nz') else '')
+        key=(mirror_key(url),u.query,u.fragment if u.hostname.removeprefix('www.') in ('link-vault.org','mega.nz') else '')
         if key in keys[i]:
             prev=index[i,key]
             if r.get('bbExplicit') and not prev.get('bbExplicit'):
                 prev.update(category=r['category'],bbAddon=True,bbExplicit=True,source='blackbox-extra',label=r['label'])
+            if r.get('health')=='dead':
+                prev.update(health='dead',unavailableReason='Reported dead')
             counts['duplicate']+=1
             return
         if r['id'] in ids[i]:
@@ -135,6 +145,10 @@ def compile_data(archive,feeds,out):
                       format='binary',version='',flow='browser',requiresBrowser=True,url=url,browserUrl=url,
                       unavailableReason='Unverified file or unsupported host')
         if kind in EXTRAS:item.update(bbExplicit=True,bbAddon=True,source='blackbox-extra',category=kind)
+        if l.get('health')=='dead':item['health']='dead'
+        if l.get('partOnly') is True:item['partOnly']=True
+        if isinstance(l.get('unavailableReason'),str) and l['unavailableReason']:
+            item['unavailableReason']=l['unavailableReason'][:160]
         add(i,item)
     live=feed('live')
     if len(live.get('games',[]))<1500 or live.get('count')!=len(live['games']):live=feed('backup').get('catalog',{})
@@ -197,7 +211,10 @@ def compile_data(archive,feeds,out):
         if cover:pictures[i]=cover
         hero=picture(obj.get('hero'))
         if hero:g['art']['hero']=hero
-        for l in obj.get('sources') or []:
+        if 'sources' not in obj:return
+        if not isinstance(obj['sources'],list):raise ValueError('Malformed source override')
+        selected=[]
+        for l in obj['sources']:
             counts['editorial input']+=1
             url=l.get('url')
             if isinstance(url,str):url=url.replace(' ','%20')
@@ -205,10 +222,13 @@ def compile_data(archive,feeds,out):
                 counts['editorial rejected']+=1
                 continue
             u=urlsplit(url)
-            key=(mirror_key(url),u.query,u.fragment if u.netloc in ('link-vault.org','mega.nz') else '')
+            key=(mirror_key(url),u.query,u.fragment if u.hostname.removeprefix('www.') in ('link-vault.org','mega.nz') else '')
             if (i,key) not in index:link(i,dict(l,url=url))
             r=index.get((i,key))
             if not r:raise ValueError('Editorial mapping failed for '+i)
+            if r['id'] not in selected:selected.append(r['id'])
+            if l.get('health')=='dead':r.update(health='dead',unavailableReason='Reported dead')
+            if l.get('unavailableReason'):r['unavailableReason']=str(l['unavailableReason'])[:160]
             r['bbEditorial']=True
             # Keep the provider page a browser source. No fabricated alternate or direct file URL.
             if (u.netloc=='buzzheavier.com' and re.fullmatch('/[a-zA-Z0-9]{12}',u.path)
@@ -226,8 +246,16 @@ def compile_data(archive,feeds,out):
             if l.get('kind') in EXTRAS:
                 r.update(bbAddon=True,bbExplicit=True,category=l['kind'],source='blackbox-extra')
             counts['editorial mapped']+=1
-    for obj in panel.get('custom') or []:apply_panel(obj.get('id'),obj)
+        if selected or not obj['sources']:
+            byid={r['id']:r for r in rows[i]}
+            rows[i]=[byid[k] for k in selected]
+        else:raise ValueError('Override has no approved sources: '+i)
+    for obj in panel.get('custom') or []:
+        apply_panel(obj.get('id'),obj if obj.get('sources') else {k:v for k,v in obj.items() if k!='sources'})
     for i,obj in panel['overrides'].items():apply_panel(i,obj)
+    for i in hidden:
+        games.pop(i,None)
+        rows.pop(i,None)
     if not counts['editorial mapped']:raise ValueError('Empty editorial sources')
     output={'games':[],'twins':[],'formats':{}}
     for d in ['pages','releases']:(out/d).mkdir(parents=True,exist_ok=True)

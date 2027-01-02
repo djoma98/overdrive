@@ -15,6 +15,7 @@ import {createFreeHostResolver} from './free-host-download.js';
     akirabox: ["akirabox.com", "akirabox.to"],
     mediafire: ["mediafire.com"],
     buzzheavier: ["buzzheavier.com"],
+    rootz: ["rootz.so"], blinkupload: ["blinkupload.com"],
     vikingfile: ["vikingfile.com", "vik1ngfile.site", "vik1ngf1le.online"],
     datanodes: ["datanodes.to", "datanodes.co"],
     filekeeper: ["filekeeper.net"]
@@ -133,6 +134,27 @@ import {createFreeHostResolver} from './free-host-download.js';
       }
       throw new Error("AkiraBox exceeded its download redirect limit.");
     }
+    // Use only an advertised, same-origin download action. Leave checks to the browser.
+    async function alternate(url,signal){
+      if(!/^https:\/\/(?:www\.)?buzzheavier\.com\/[a-z0-9]{12}$/i.test(url))throw new BrowserRequired(url);
+      const page=await request(url,{signal,followRedirects:false});
+      if(page.status>=300)throw new BrowserRequired(url);
+      const path=/\bhx-get\s*=\s*["'](\/[a-z0-9]{12}\/download(?:\?[^"'#\s]*)?)["']/i.exec(await page.text())?.[1];
+      if(!path || path.split('?')[0]!==webURL(url).path+'/download')throw new BrowserRequired(url);
+      const action=webURL(url).origin+decode(path);
+      try{
+        const reply=await request(action+(action.includes('?')?'&':'?')+'alt=true',{
+          signal,followRedirects:false,headers:{'HX-Request':'true','HX-Current-URL':url,Referer:url},maxBytes:65536});
+        const target=reply.headers?.['hx-redirect'] || reply.headers?.hx_redirect || (reply.status>=300&&reply.status<400&&reply.headers?.location);
+        if(!target)throw new BrowserRequired(url);
+        const file=absolute(target,url),host=webURL(file).host;
+        if(!isHost(host,'buzzheavier.com') || !webURL(file).path.startsWith('/d/'))throw new BrowserRequired(url);
+        return await direct(file,signal);
+      }catch(e){
+        if(signal?.aborted||e.name==='AbortError')throw e;
+        throw new BrowserRequired(url);
+      }
+    }
     async function resolve2(release, { signal, directURL } = {}) {
       if (directURL) return direct(directURL, signal);
       const url = release.browserUrl || release.url;
@@ -143,11 +165,8 @@ import {createFreeHostResolver} from './free-host-download.js';
       if (kind === "direct") return { url: webURL(url).url, rejectHtml: true, headers: release.headers };
       if (kind === "manifest") throw new Error("Split manifests must be resolved by the queue.");
       if (kind === "akirabox") return akiraBox(url, signal);
-      // Buzzheavier's pages sit behind a Cloudflare check only a browser passes (403 to the app,
-      // 2026-10-17): its file link is captured from the console's browser.
-      // VikingFile's check is Cloudflare's too: reading its page here never gave a file, and only made
-      // the browser wait.
-      if (kind === "browser" || kind === "buzzheavier" || kind === "vikingfile") throw new BrowserRequired(url);
+      if (kind === 'buzzheavier' && release.altLink && release.bbCatalog) return alternate(url,signal);
+      if (['browser','rootz','blinkupload','buzzheavier','vikingfile'].includes(kind)) throw new BrowserRequired(url);
       if (kind === "filekeeper" || kind === "datanodes") return freeHost(url, signal, kind);
       const response = await request(url, { signal });
       const base = response.url || url;

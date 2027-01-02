@@ -341,8 +341,8 @@ def package(archive,feeds,publish,install):
         previous=publish/'manifest.json'
         if previous.exists():
             old=json.loads(previous.read_bytes())
-            for key in ['game','dlc','covers','backport','fix','editorial']:
-                if stats[key]<old['stats'].get(key,0)*.85:raise ValueError('Suspicious drop in '+key)
+            from bb_policy import verify_counts
+            verify_counts(previous,old,stats,feeds,base/'data')
             if old['sha256']==digest:manifest=old
         previous.write_text(text(manifest))
         if install:
